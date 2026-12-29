@@ -1,5 +1,7 @@
 # VORTEX · Topaç Arenası
 
+**[Tarayıcıda oyna](https://aliozzkkan.github.io/vortex-arena/)** · WebGL 2 destekli bir tarayıcıda aç, **Savaşa Başla** ve ardından **Fırlat** düğmesine bas.
+
 Türkçe, tek oyunculu bir WebGL 2 topaç oyunu. Sekiz saldırı halkası ve diğer dört katmanda beşer parça var. Toplam 5.000 farklı topaç kurabilir, her bir katmanı 12 renkten biriyle boyayabilirsin. Koleksiyonda dokuz hazır tasarım bulunur. Arena menüsünden Pars, Şafak, Ayaz, Bora, Mercan veya Atlas’ı seç. Hızlı maçta istediğin zeminde, üçlü seride sırayla toprak, cam ve buzda oynarsın.
 
 ![Kuzgun topacının beş katmanı, özellikleri ve zemin uyumu](docs/atolye.jpg)
@@ -20,6 +22,7 @@ Terminalde gösterilen yerel adresi aç. **Arena** menüsünden rakibini seç, a
 | `npm test` | Oyun fiziği, botlar, yetenekler, parça kombinasyonları, kamera ve ilerleme testlerini çalıştırır. |
 | `npm run browser` | Geliştirme sunucusu açıkken Chromium ile atölye ve üç turluk seri akışını sınar. Tarayıcı yolunu `BROWSER`, sunucu adresini `TEST_SERVER` ile ayarlayabilirsin. |
 | `npm run build` | Site dosyalarını ve lisans bildirimlerini `dist/` dizinine yazar. |
+| `npm run build:pages` | GitHub Pages için göreli dosya yollarıyla derler. Site, `gh-pages` dalının kök dizinindeki dosyalardan yayımlanır. |
 | `npm run portable` | Siteyi derler ve çevrimdışı açılabilen tek dosyalık `dist/Vortex.html` sürümünü oluşturur. |
 
 ## Oynanış
