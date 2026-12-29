@@ -1,0 +1,291 @@
+import { attackFx } from './attackFx.js'
+import { impacts, wake } from './effects.js'
+import { exposed } from './duel.js'
+import { arenaZones } from './zone.js'
+import { arenaCamera } from './camera.js'
+import * as T from 'three'
+import { top, studio } from './top.js'
+import { paints, palette } from './rules.js'
+const TAU = 2 * Math.PI
+function fieldMap(id) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 1536
+  const ctx = c.getContext('2d')
+  ctx.translate(768, 768)
+  let v = 1123
+  function rand() {
+    v = (v * 16807) % 2147483647
+    return v / 2147483647
+  }
+  const gradient = ctx.createRadialGradient(-120, -190, 0, 0, 0, 687)
+  const [color, mid, dark, trim] = [
+    ['#ab7650', '#684432', '#342522', '#ff6927'],
+    ['#418f98', '#245667', '#092831', '#1cfad6'],
+    ['#8eb5cd', '#507795', '#1a3252', '#5bd2ff'],
+  ][id]
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(0.71, mid)
+  gradient.addColorStop(1, dark)
+  ctx.fillStyle = gradient
+  ctx.fillRect(-768, -768, 1536, 1536)
+  const arc = (r, w, color, st = 0, end = TAU) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = w
+    ctx.beginPath()
+    ctx.arc(0, 0, r, st, end)
+    ctx.stroke()
+  }
+  const grain = ctx.getImageData(0, 0, 1536, 1536),
+    pixels = grain.data
+  for (let i = 0; i < pixels.length; i += 4) {
+    let m = 1 + (rand() - 0.5) * [0.41, 0.038, 0.15][id]
+    for (let j = 0; j < 3; j++) pixels[i + j] *= m
+  }
+  ctx.putImageData(grain, 0, 0)
+  if (id === 0) {
+    for (let i = 0; i < 12500; i++) {
+      ctx.fillStyle = rand() < 0.5 ? '#25131646' : '#ffdda831'
+      ctx.beginPath()
+      ctx.ellipse(
+        rand() * 1332 - 666,
+        rand() * 1332 - 666,
+        rand() ** 4 * 6 + 0.6,
+        rand() * 2 + 0.7,
+        rand() * TAU,
+        0,
+        TAU,
+      )
+      ctx.fill()
+    }
+  } else if (id === 1) {
+    ctx.save()
+    ctx.rotate(0.56)
+    for (let i = 0; i < 27; i++) {
+      ctx.fillStyle = '#78f4ff0c'
+      ctx.fillRect(rand() * 1440 - 720, -720, rand() * 120, 1440)
+    }
+    ctx.strokeStyle = '#a4ffff37'
+    ctx.lineWidth = 2
+    for (let i = -8; i < 9; i++) {
+      ctx.beginPath()
+      ctx.moveTo(-720, i * 100)
+      ctx.lineTo(720, i * 100)
+      ctx.stroke()
+      ctx.rotate(Math.PI / 2)
+    }
+    ctx.restore()
+  } else {
+    function crack(x, y, angle, n, w) {
+      ctx.strokeStyle = '#d0f5ff71'
+      ctx.lineWidth = w
+      for (let j = 0; j < n; j++) {
+        const a = angle + rand() - 0.5,
+          l = rand() * 29 + 5
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        x += Math.cos(a) * l
+        y += Math.sin(a) * l
+        ctx.lineTo(x, y)
+        ctx.stroke()
+        if (w > 1 && rand() > 0.68) crack(x, y, angle + rand() * 2.8 - 1.4, 5, w * 0.44)
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      let a = rand() * TAU
+      crack(Math.cos(a) * 660, Math.sin(a) * 660, a + Math.PI, rand() * 24, rand() * 2.6 + 1)
+    }
+  }
+  for (let i = 0; i < 490; i++) {
+    let t = rand() * TAU
+    arc(rand() * 620, rand() * 2, '#ffffff0c', t, t + rand() * 1.2)
+  }
+  for (const r of [151, 166, 437, 600, 606]) arc(r, 3, '#f2efdd54')
+  for (let j = 0; j < 8; j++) {
+    let t = (j * TAU) / 8
+    arc(536, 4, '#fffeec96', t + 0.033, t + 0.751)
+    arc(534, 14, '#ecfdff68', t + 0.12, t + 0.16)
+    arc(534, 14, '#ecfdff68', t + 0.18, t + 0.22)
+    arc(598, 20, '#fff8dce0', t - 0.007, t + 0.007)
+    arc(171, 9, '#ffffff88', t + 0.07, t + 0.65)
+  }
+  ctx.fillStyle = '#ffffff42'
+  ctx.fill(new Path2D('M-108 -78H-57L-1 17 57 -78H108L2 88ZM-33 -78H33L0 -26Z'))
+  arc(745, 208, '#0a0d14')
+  arc(661, 14, '#636c7a')
+  arc(666, 3, '#c0c6d2')
+  arc(690, 37, '#252a33')
+  arc(733, 9, '#353e51')
+  ctx.shadowColor = trim
+  ctx.shadowBlur = 18
+  arc(640, 6, trim)
+  for (let i = 0; i < 12; i++) {
+    let a = (TAU * i) / 12
+    arc(692, 11, trim, a + 0.05, a + 0.48)
+  }
+  ctx.shadowBlur = 0
+  for (let i = 0; i < 180; i++) {
+    let a = (TAU * i) / 180
+    arc(715, 8, '#9da7b179', a, a + 0.009)
+    if (i % 15 === 0) {
+      arc(683, 70, '#38404c', a - 0.023, a + 0.023)
+      arc(681, 68, '#121721', a - 0.017, a + 0.017)
+      arc(684, 13, '#747f8e', a - 0.01, a + 0.01)
+    }
+  }
+  const texture = new T.CanvasTexture(c)
+  texture.colorSpace = T.SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}
+const colorMat = (color, extra = {}) => new T.MeshBasicMaterial({ color, ...extra })
+let stage
+export function getStage() {
+  if (stage) return stage
+  const r = new T.WebGLRenderer({ alpha: true, antialias: true })
+  const s = new T.Scene(),
+    view = arenaCamera()
+  studio(s, r)
+  const maps = [],
+    trails = [],
+    tops = [],
+    fx = impacts(s),
+    scratch = new T.Vector3()
+  const platform = new T.Mesh(
+    new T.CylinderGeometry(7.05, 6.94, 0.4, 128),
+    new T.MeshStandardMaterial({ color: 0x343d46, metalness: 0.78, roughness: 0.37 }),
+  )
+  platform.position.y = -0.22
+  s.add(platform)
+  const mat = colorMat(0xffffff)
+  const plane = new T.Mesh(new T.CircleGeometry(7.05, 128), mat)
+  plane.rotation.x = -Math.PI * 0.5
+  s.add(plane)
+  const zones = arenaZones(s)
+  const pieces = new T.Group()
+  s.add(pieces)
+  const make = (geometry, material, x, y, z) => {
+    const m = new T.Mesh(geometry, material)
+    s.add(m)
+    m.position.set(x, y, z)
+    return m
+  }
+  const geo = new T.RingGeometry(0.965, 1, 64)
+  const mark = make(geo, colorMat(0xffffff, { transparent: true, opacity: 0.48 }), 0, 0.035, 0)
+  mark.rotation.x = -Math.PI / 2
+  mark.scale.setScalar(0.41)
+  mark.visible = false
+  for (let i = 0; i < 2; i++) {
+    const shade = make(
+      new T.CircleGeometry(0.84, 36),
+      colorMat(0x030405, { transparent: true, opacity: 0.66 }),
+      0,
+      0.026,
+      0,
+    )
+    shade.rotation.x = -Math.PI / 2
+    const halo = make(new T.RingGeometry(0.91, 0.96, 64), colorMat(0xffffff), 0, 0.055, 0)
+    halo.rotation.x = -Math.PI / 2
+    trails.push({ halo, shade, wake: wake(s), attack: attackFx(s) })
+  }
+  let shake = 0,
+    clock = 0,
+    zoom = 0,
+    finishTime = 0,
+    slowFrames = 0
+  const markers = []
+  function setup(area, id, loadouts) {
+    area.replaceChildren(r.domElement)
+    pieces.clear()
+    tops.length = 0
+    markers.length = 0
+    loadouts.forEach((d, i) => {
+      const o = top(d.ids, palette(d))
+      o.scale.setScalar(0.35)
+      pieces.add(o)
+      tops.push(o)
+      const hue = paints[palette(d)[0]]
+      trails[i].hue = hue
+      trails[i].halo.material.color.set(hue)
+      trails[i].wake.reset(hue)
+      trails[i].attack.reset()
+      let tag = document.createElement('span')
+      tag.className = 'marker'
+      tag.innerText = i ? 'CPU' : 'SEN'
+      tag.style.setProperty('--hue', hue)
+      markers.push(tag)
+      area.appendChild(tag)
+    })
+    mat.map = maps[id] ??= fieldMap(id)
+    mat.needsUpdate = true
+    fx.reset()
+    mark.visible = false
+    shake = 0
+    zoom = 0
+  }
+  function cast(ev) {
+    if (ev.slot !== 'defense') trails[ev.s.sign === 1 ? 0 : 1].attack.cast(ev)
+  }
+  function burst(ev) {
+    const kick =
+      (ev.sling ? 1.4 : 1) * ev.intensity * (ev.kind === 'wall' ? 0.035 : ev.special ? 0.245 : 0.124)
+    shake = Math.max(kick, shake)
+    zoom = Math.max(zoom, kick * 0.34)
+    fx.emit(ev)
+  }
+  function draw(d, dt, target) {
+    const { clientWidth: w, clientHeight: h } = r.domElement
+    if (!h || !w) return
+    clock += dt
+    if (d.launched && dt > 0) slowFrames = Math.max(0, Math.min(25, slowFrames + (dt > 0.042 ? 1 : -0.05)))
+    const budget = slowFrames > 15 ? 740 : slowFrames > 8 ? 980 : 1500
+    const res = Math.min(devicePixelRatio, 1.5, budget / Math.max(w, h))
+    if (r.domElement.width !== Math.floor(w * res) || r.domElement.height !== Math.floor(h * res))
+      r.setSize(Math.floor(w * res), Math.floor(h * res), false)
+    finishTime = d.result ? finishTime + dt : 0
+    const camera = view.draw(w, h, shake, zoom)
+    zoom *= Math.exp(-dt * 8)
+    shake *= Math.exp(-dt * 11)
+    mark.visible = !!target
+    if (target) mark.position.set(target.x, 0.032, target.z)
+    ;[d.a, d.b].forEach((p, i) => {
+      const m = tops[i],
+        tr = trails[i]
+      const tilt =
+        0.057 + (p.stun > 0 ? 0.23 : 0) + p.stagger * 0.33 + Math.pow(1 - p.energy * 0.01, 4) * 0.37
+      m.position.set(p.x, 0.564, p.z)
+      m.rotation.set(Math.cos(clock * 7) * tilt, p.spin, Math.sin(clock * 7) * tilt, 'ZXY')
+      if (!d.launched) m.rotation.y = clock * 0.39 * p.sign
+      if (p.energy === 0) m.rotation.z = 1.1 * Math.min(1, finishTime * 4)
+      if (p.out) {
+        m.position.x += p.vx * finishTime * 0.73
+        m.position.z += p.vz * finishTime * 0.73
+        m.position.y += 5 * finishTime - 10 * finishTime ** 2
+        m.rotation.z += finishTime * 8
+      }
+      tr.shade.visible = tr.halo.visible = !p.out
+      tr.shade.position.set(p.x, 0.028, p.z)
+      tr.halo.position.set(p.x, 0.052, p.z)
+      tr.halo.scale.setScalar(p.buff > 0 ? 1.21 + Math.sin(clock * 20) * 0.12 : 1)
+      tr.attack.update(p, dt)
+      tr.wake.update(p, dt, d.launched && !d.result)
+      tr.halo.material.color.set(p.slow > 0 ? 0xa7b8ff : tr.hue)
+      const v = scratch.set(p.x, 1.76, p.z).project(camera)
+      const phase = p.stun > 0 ? (exposed(p) ? 'edge' : 'stun') : undefined
+      if (markers[i].dataset.stun !== phase) {
+        if (phase) markers[i].dataset.stun = phase
+        else delete markers[i].dataset.stun
+        markers[i].textContent =
+          phase === 'edge' ? (i ? 'VUR!' : 'TEHLİKE') : phase ? 'SERSEM' : i ? 'CPU' : 'SEN'
+      }
+      markers[i].style.left = (v.x + 1) * 50 + '%'
+      markers[i].style.top = (1 - v.y) * 50 + '%'
+      markers[i].style.opacity =
+        d.result || Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || Math.abs(v.z) > 1 ? 0 : 1
+    })
+    zones(d, clock)
+    fx.tick(dt)
+    r.render(s, camera)
+  }
+  stage = { draw, setup, burst, cast, view, canvas: r.domElement }
+  return stage
+}

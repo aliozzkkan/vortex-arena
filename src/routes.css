@@ -1,0 +1,331 @@
+.routes {
+  position: absolute;
+  left: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 184px;
+  display: grid;
+  gap: 8px;
+  z-index: 2;
+  --mint: #6af2bd;
+  --gold: #ffd67b;
+}
+.route-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+  letter-spacing: 0.06em;
+  font: italic 700 20px var(--cond);
+  text-transform: uppercase;
+}
+.route-heading:before {
+  content: '';
+  height: 15px;
+  width: 5px;
+  border-inline: 3px solid var(--orange);
+  transform: skewX(-20deg);
+  margin-right: 8px;
+}
+.route-help {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  color: #c3cddc;
+}
+.route-help svg {
+  width: 18px;
+}
+.routes [data-route] {
+  --accent: var(--gold);
+  color: #e7edf7;
+  background: linear-gradient(105deg, #1c2431ed, #101722dc);
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid #475260;
+  height: 48px;
+  font: 600 18px var(--cond);
+  box-shadow: 0 2px 14px #060b124a;
+  white-space: nowrap;
+}
+.routes [data-route='center'] {
+  --accent: var(--mint);
+}
+.routes [data-route] svg {
+  width: 19px;
+  color: var(--accent);
+}
+.routes [data-route] kbd {
+  margin-left: auto;
+  font-size: 12px;
+  border: 1px solid #444e61;
+  color: #c2ccd8;
+  background: #0e131f;
+  border-radius: 4px;
+  min-width: 22px;
+  padding: 3px 4px;
+}
+.routes [data-route]:hover {
+  border-color: var(--accent);
+}
+.routes [aria-pressed='true'] {
+  color: var(--accent);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 19%, #0d151e), #0d121c);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#route-hint {
+  font-size: 14px;
+  line-height: 1.36;
+  color: #b3c1d1;
+  height: 38px;
+  margin: 3px 0;
+}
+.motion-state {
+  display: block;
+  min-height: 17px;
+  line-height: 1.15;
+  margin-top: 3px;
+  font: 600 15px var(--cond);
+  color: #c0ccdc;
+  text-shadow: 0 1px 3px #000;
+}
+.motion-state[data-tone='warning'] {
+  color: #ff835b;
+}
+.motion-state[data-tone='exposed'] {
+  color: #ff6979;
+}
+.action.attack.finish {
+  --tone: #ff6875;
+  background: linear-gradient(115deg, #702938, #28151f);
+  color: #fff;
+  box-shadow:
+    inset 0 -3px var(--tone),
+    0 0 18px #ff264857;
+}
+.marker[data-stun] {
+  --alert: #ffcd58;
+  background: #231a0af5;
+  border-bottom-color: var(--alert);
+  color: var(--alert);
+  white-space: nowrap;
+}
+.marker[data-stun='edge'] {
+  background: #a31730;
+  --alert: #fff;
+}
+.marker[data-stun]:after {
+  border-top-color: var(--alert);
+}
+.motion-state[data-tone='claim'] {
+  color: #6af2bd;
+}
+.motion-state[data-tone='shield'] {
+  color: #60e1ff;
+}
+.motion-state[data-tone='perfect'],
+.motion-state[data-tone='sling'] {
+  color: #ffda87;
+}
+.motion-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: #aebaca;
+  font-size: 14px;
+  gap: 5px;
+}
+.motion-summary b {
+  display: block;
+  margin-top: 2px;
+  color: #fff;
+  font: 700 20px var(--cond);
+}
+.guide {
+  text-align: left;
+}
+.guide p {
+  margin: 7px 0 14px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.guide h3 {
+  color: #ffab73;
+  font-size: 20px;
+  margin-top: 16px;
+}
+@media (max-width: 1160px) {
+  .routes {
+    left: 2%;
+    width: 155px;
+  }
+  .routes [data-route] {
+    font-size: 16px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .motion-state {
+    font-size: 13px;
+  }
+}
+@media (max-width: 970px) {
+  .routes {
+    width: 120px;
+  }
+  .routes [data-route] {
+    font-size: 15px;
+    height: 41px;
+  }
+  .routes [data-route] kbd {
+    display: none;
+  }
+  .routes [data-route] svg {
+    width: 16px;
+  }
+  #route-hint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px), (max-aspect-ratio: 13/10) {
+  #battle {
+    --row: 48px;
+  }
+  .routes {
+    left: 50%;
+    top: auto;
+    bottom: calc(var(--deck-edge) + var(--deck-height) + 10px);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: min(94vw, 540px);
+    height: var(--row);
+  }
+  .routes [data-route] {
+    height: 100%;
+    justify-content: center;
+    font-size: 16px;
+    flex: 1;
+    gap: 5px;
+    padding: 0 5px;
+  }
+  .routes [data-route] svg {
+    width: 17px;
+  }
+  .routes [data-route='center'] {
+    flex: 1.21;
+  }
+  .route-heading {
+    font-size: 0;
+    order: 1;
+    margin: 0;
+  }
+  .route-heading:before,
+  #route-hint {
+    display: none;
+  }
+  #field {
+    bottom: calc(var(--deck-height) + var(--deck-edge) + var(--row) + 10px);
+  }
+  #battle-info {
+    bottom: calc(var(--deck-edge) + var(--deck-height) + var(--row) + 16px);
+    font-size: 16px;
+  }
+  .motion-state {
+    font-size: 12px;
+    min-height: 0;
+    line-height: 1.08;
+  }
+}
+@media (max-width: 520px) {
+  #battle {
+    --row: 41px;
+  }
+  .routes {
+    gap: 4px;
+    bottom: calc(var(--deck-edge) + var(--deck-height) + 9px);
+  }
+  .routes [data-route] {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .routes [data-route] svg {
+    width: 14px;
+  }
+  .route-help {
+    width: 24px;
+  }
+  #field {
+    top: 138px;
+  }
+  #camera-bar {
+    top: 136px;
+  }
+  #camera-bar button {
+    height: 32px;
+  }
+  #battle-info {
+    font-size: 15px;
+  }
+}
+@media (max-height: 700px) and (max-width: 520px) {
+  #camera-bar {
+    top: 120px;
+  }
+  #field {
+    top: 122px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .routes {
+    left: 2%;
+    top: 50%;
+    bottom: auto;
+    width: clamp(89px, 20%, 130px);
+    height: auto;
+    transform: translateY(-50%);
+    display: grid;
+    gap: 5px;
+  }
+  .routes [data-route] {
+    height: 32px;
+    font-size: 14px;
+    gap: 4px;
+    padding: 0 7px;
+    justify-content: start;
+  }
+  .routes [data-route] svg {
+    width: 14px;
+  }
+  .route-heading {
+    font-size: 14px;
+    order: -1;
+  }
+  .route-help {
+    height: 23px;
+  }
+  #field {
+    top: 56px;
+    bottom: 67px;
+  }
+  #route-hint {
+    display: none;
+  }
+  #battle-info {
+    bottom: 70px;
+  }
+  #camera-bar {
+    top: 74px;
+  }
+  .motion-state {
+    font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .routes [data-route] svg {
+    display: none;
+  }
+}

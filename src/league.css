@@ -1,0 +1,189 @@
+.identity {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+#matchup {
+  color: #b8c8d9;
+  gap: 7px;
+  font: 600 16px var(--cond);
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px #000;
+}
+#matchup b {
+  color: #fff;
+  font-size: 1.14em;
+}
+#matchup svg {
+  width: 17px;
+  height: 17px;
+}
+#matchup svg:first-child,
+#matchup:hover {
+  color: var(--orange);
+}
+#matchup i {
+  font-size: 0.82em;
+  color: #93a2b9;
+  margin: 0 4px;
+}
+.bots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.bots button {
+  padding: 7px 0;
+  gap: 1px;
+}
+.bots img {
+  height: 52px;
+}
+.difficulty-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 18px var(--cond);
+}
+.difficulty-heading span {
+  color: #c2cddd;
+  font:
+    500 14px Barlow,
+    sans-serif;
+}
+.difficulty {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(5, 1fr);
+  gap: 5px;
+  margin-top: 9px;
+}
+.difficulty button {
+  background: #0f141e;
+  border: 1px solid #47505e;
+  border-radius: 6px;
+  font: 600 17px var(--cond);
+  height: 36px;
+  justify-content: center;
+}
+.difficulty button:is(:hover, [aria-pressed='true']) {
+  color: #ff9258;
+  border-color: var(--orange);
+  background: #48291d;
+}
+dialog .strategy {
+  font-size: 14px;
+  margin: 8px 0 16px;
+}
+.readout {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.readout small {
+  font-size: 14px;
+}
+.readout .mini-charge {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.tach {
+  font: 600 14px/1 var(--cond);
+  color: #b2c1d4;
+  white-space: nowrap;
+}
+.tach span {
+  font-size: 1.55em;
+  color: white;
+}
+.tach[data-flow='center'] span {
+  color: #69fbc0;
+}
+.tach[data-flow='orbit'] span {
+  color: #ffce64;
+}
+@media (max-width: 980px) {
+  .readout small {
+    font-size: 12px;
+  }
+  .tach {
+    font-size: 12px;
+  }
+  .readout {
+    gap: 3px;
+  }
+}
+@media (max-width: 800px), (max-height: 520px) {
+  .readout {
+    flex-wrap: wrap;
+  }
+  .readout small {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .tach {
+    font-size: 11px;
+  }
+  .readout .mini-charge {
+    font-size: 13px;
+    gap: 1px;
+  }
+  .readout .mini-charge svg {
+    width: 12px;
+    margin: 0;
+  }
+  #matchup {
+    font-size: 14px;
+    gap: 5px;
+    padding: 2px 4px;
+  }
+}
+@media (max-width: 540px) {
+  .identity .name {
+    margin-top: 10px;
+  }
+  .readout small {
+    font-size: 11px;
+  }
+  .difficulty-heading span {
+    font-size: 12px;
+  }
+  .bots img {
+    height: 45px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .readout small {
+    display: none;
+  }
+}
+
+dialog.arena-menu {
+  width: min(92vw, 492px);
+  padding: 22px;
+}
+.arena-menu .topline + p {
+  margin: 4px 0 10px;
+}
+.arena-menu .mode {
+  padding: 6px 14px;
+  gap: 12px;
+}
+.arena-menu .mode b {
+  margin-bottom: 3px;
+}
+.arena-menu .mode span {
+  font-size: 15px;
+  line-height: 1.25;
+}
+@media (max-width: 450px) {
+  dialog.arena-menu {
+    padding: 16px;
+  }
+  .arena-menu .mode {
+    gap: 10px;
+  }
+}

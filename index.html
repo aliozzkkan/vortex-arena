@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#090c11" />
+    <title>VORTEX — Topaç Arenası</title>
+    <link rel="icon" href="./v.svg" />
+  </head>
+  <body>
+    <header>
+      <div id="brand"><img src="./v.svg" alt="" />VORTEX</div>
+      <nav>
+        <button data-act="garage" class="active"><i data-icon="Wrench"></i> Atölye</button>
+        <button data-act="library"><i data-icon="Boxes"></i> Koleksiyon</button>
+        <button data-act="arena"><i data-icon="Swords"></i> Arena</button>
+      </nav>
+      <div class="utility">
+        <button class="wallet" data-act="wallet" title="Geliştirme puanları" aria-label="Parçaları geliştir">
+          <i data-icon="Hexagon"></i><span id="funds">0 GP</span>
+        </button>
+        <button data-act="audio" title="Ses" aria-label="Ses"></button>
+        <button data-act="help" title="Nasıl oynanır?" aria-label="Nasıl oynanır?">
+          <i data-icon="CircleHelp"></i>
+        </button>
+        <button data-act="fullscreen" title="Tam ekran" aria-label="Tam ekran">
+          <i data-icon="Maximize"></i>
+        </button>
+      </div>
+    </header>
+    <main id="home">
+      <div class="hangar">
+        <div class="studio"></div>
+        <div id="view">
+          <div class="contact"></div>
+          <canvas id="preview" aria-label="Üç boyutlu topaç. Döndürmek için sürükle."></canvas>
+          <div class="identity">
+            <button class="name" data-act="rename"><span id="name"></span><i data-icon="Pencil"></i></button>
+            <button id="matchup" data-act="matchup" title="Fırlatma devirleri · Rakibini değiştir"></button>
+          </div>
+          <div class="under">
+            <button class="thin" data-act="explode">
+              <i data-icon="Layers"></i><span>Katmanları ayır</span>
+            </button>
+            <span class="divider"></span>
+            <div id="paints"></div>
+            <button
+              data-act="palette"
+              class="palette"
+              title="Parçaları ayrı ayrı boya"
+              aria-label="Parçaları ayrı ayrı boya"
+            >
+              <i data-icon="Palette"></i>
+            </button>
+          </div>
+        </div>
+        <aside class="left">
+          <div class="section">
+            <h2>Parçalar</h2>
+            <button class="icon" data-act="reset" aria-label="Parçaları sıfırla" title="Parçaları sıfırla">
+              <i data-icon="RotateCcw"></i>
+            </button>
+          </div>
+          <div class="partlist"></div>
+        </aside>
+        <aside class="right">
+          <div class="section">
+            <h2>Performans</h2>
+            <button data-act="performance" title="Özellikler" aria-label="Özellikler" class="icon">
+              <i data-icon="Info"></i>
+            </button>
+          </div>
+          <div id="stats"></div>
+          <button id="skill" data-act="skill"></button>
+        </aside>
+      </div>
+      <footer>
+        <div class="footer-inner">
+          <h2>Zemin</h2>
+          <div id="grounds"></div>
+          <button class="save" data-act="save" title="Koleksiyona kaydet" aria-label="Koleksiyona kaydet">
+            <i data-icon="BookmarkPlus"></i>
+          </button>
+          <button class="primary" data-act="play">Savaşa Başla<i data-icon="ChevronsRight"></i></button>
+        </div>
+      </footer>
+    </main>
+    <section id="battle" hidden>
+      <div id="field"></div>
+      <div id="hud"></div>
+      <div id="camera-bar"></div>
+      <div id="match"></div>
+      <div id="battle-info" aria-live="polite"></div>
+    </section>
+    <dialog id="dialog"></dialog>
+    <div id="toast" role="status"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
