@@ -1,5 +1,7 @@
 import * as T from 'three'
-export const ringHues = [0xffae29, 0xff396c, 0x67ffce, 0x91acff, 0x78efff, 0xf27bff, 0x9efe41, 0xff4830]
+export const ringHues = [
+  0xffae29, 0xff396c, 0x67ffce, 0x91acff, 0x78efff, 0xf27bff, 0x9efe41, 0xff4830, 0x3effdc, 0xffcf50,
+]
 
 const tau = 2 * Math.PI
 const segments = 36
@@ -50,7 +52,7 @@ export function attackFx(scene) {
         (style === 'rush' ? 0xff8639 : 0xffd276),
     )
     count =
-      style === 4
+      style === 4 || style === 9
         ? 6
         : style === 5 || style === 0
           ? 4
@@ -168,6 +170,16 @@ export function attackFx(scene) {
             theta = phase + t * 6 + u * 3.6
             r = 0.65 + v * 1.7 * (1 - t)
             y = 0.22 + u * 0.78
+            break
+          case 8:
+            theta = phase + u * tau + t * 4
+            r = 0.68 + u * 1.2
+            y = 0.78 + side * 0.62 * Math.sin(u * tau * 2)
+            break
+          case 9:
+            theta = phase + u * 0.92 + t * 5
+            r = 0.75 + Math.sin(u * Math.PI) * 1.56
+            y = 0.39 + u * 0.56
             break
           case 7: // twin battering edges
             theta = side * (0.05 + 1.98 * u)

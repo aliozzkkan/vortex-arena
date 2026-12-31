@@ -1,14 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { build, presets } from '../src/rules.js'
+import { build, presets, choices } from '../src/rules.js'
 import { newDuel, spinRate } from '../src/duel.js'
 const [a, b] = presets
-test('Puan bütçesi ve 5000 tasarım', () => {
-  for (let i = 0; i < 5000; i++) {
-    const { scores, fits } = build([
-      Math.floor(i / 625),
-      ...Array.from((i % 625).toString(5).padStart(4, '0'), Number),
-    ])
+test('Puan bütçesi ve 24.010 tasarım', () => {
+  const count = choices.reduce((n, row) => n * row.length, 1)
+  assert.equal(count, 24010)
+  for (let i = 0; i < count; i++) {
+    let v = i
+    const ids = choices.map((row) => {
+      const j = v % row.length
+      v = Math.floor(v / row.length)
+      return j
+    })
+    const { scores, fits } = build(ids)
     assert.equal(
       scores.reduce((x, y) => x + y),
       250,

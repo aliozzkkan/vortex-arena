@@ -1,3 +1,6 @@
+import { career, claim, today, lock, bracket, recordMatch, titles } from './career.js'
+import { careerView, synergy } from './careerView.js'
+import { setFor } from './rules.js'
 import './style.css'
 import './mobile.css'
 import './workshop.css'
@@ -44,6 +47,8 @@ import {
   Tornado,
   Orbit,
   Hammer,
+  Trophy,
+  Lock,
 } from 'lucide'
 import {
   stats,
@@ -117,6 +122,8 @@ const icons = {
   Tornado,
   Orbit,
   Hammer,
+  Trophy,
+  Lock,
 }
 export const icon = (n) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[
@@ -158,6 +165,11 @@ let separated = false,
   toastTimer
 const dialog = $('#dialog')
 const profile = newProfile(load('progress', {}))
+const careerState = career(load('career', {}))
+function openCareer(tab = 0) {
+  modal('Kariyer', careerView(careerState, current, memory, tab, { icon, preview, esc }), 'career')
+  dialog.scrollTop = 0
+}
 const memory = load('memory', {})
 let difficulty = load('difficulty', 0)
 if (!Number.isInteger(difficulty) || difficulty < 0 || difficulty > strategies.length) difficulty = 0
@@ -167,11 +179,13 @@ function commitProfile() {
   const stored = persist('progress', profile)
   if (!stored) toast('İlerleme yalnızca bu oturumda geçerli')
 }
-function reward(duel) {
+function reward(duel, info) {
   const earned = award(profile, duel)
   if (earned) {
     Object.assign(memory, learn(memory, duel))
     persist('memory', memory)
+    duel.prize = recordMatch(careerState, duel, info)
+    persist('career', careerState)
     commitProfile()
   }
   return earned
@@ -226,6 +240,10 @@ function update(d = current) {
   $('#matchup').innerHTML =
     `${icon('Gauge')} <span>Sen <b>${launchRPM(s.speed)}</b></span><i>VS</i><span>${opponent.name} <b>${launchRPM(build(opponent.ids).speed)}</b></span> dev/dk ${icon('ChevronRight')}`
   $('#funds').textContent = num(profile.points) + ' GP'
+  $('[data-act=career]').classList.toggle(
+    'payable',
+    today(careerState).some((q) => q.progress === q.goal && !q.taken),
+  )
   const colors = palette(d)
   $('.partlist').innerHTML = types
     .map(
@@ -240,7 +258,7 @@ function update(d = current) {
     )
     .join('')
   $('#skill').innerHTML =
-    `${abilityArt(s.index)}<small>Yetenek seti ${icon('ChevronRight')}</small><b>${s.skill.name}</b><span>${set.attack.name} · ${set.defense.name}</span>`
+    `${abilityArt(s.index)}<small>${setFor(d.ids)?.name ?? 'Yetenek seti'} ${icon('ChevronRight')}</small><b>${s.skill.name}</b><span>${set.attack.name} · ${set.defense.name}</span>`
   $('#paints').innerHTML = paints
     .slice(0, 6)
     .map(
@@ -305,8 +323,8 @@ function parts(i, tab = 'parts', upgraded = false) {
   let body
   if (tab === 'color') {
     body = `${featured}<p>${types[i]} rengi &nbsp; · &nbsp; <b>${paintNames[color]}</b></p>
-    <div class="paint-grid">${paints.map((c, j) => `<button style="--sw:${c}" title="${paintNames[j]}" aria-label="${paintNames[j]}" data-act="dye" data-id="${j}" aria-pressed="${j === color}">${j === color ? icon('Check') : ''}</button>`).join('')}</div>
-    <p class="panel-note">Oklarla diğer katmanlara geç. Renkler tasarımına anında uygulanır.</p>
+    <div class="paint-grid">${paints.map((c, j) => `<button ${j >= 12 + careerState.cups ? 'disabled' : ''} style="--sw:${c}" title="${paintNames[j]}" aria-label="${paintNames[j]}" data-act="dye" data-id="${j}" aria-pressed="${j === color}">${j === color ? icon('Check') : ''}</button>`).join('')}</div>
+    <p class="panel-note">Son beş rengi lig kupalarıyla açabilirsin.</p>
     <button class="primary" data-act="close">Tamam ${icon('Check')}</button>`
   } else if (tab === 'upgrade') {
     const cost = costs[level - 1],
@@ -330,13 +348,14 @@ function parts(i, tab = 'parts', upgraded = false) {
         const fit = describe(d.ids).fits[ground],
           lvl = rank(i, j)
         mods[i] += bonus(lvl)
-        return `<button class="choice" data-act="equip" data-id="${j}" aria-pressed="${current.ids[i] === j}">
+        const required = lock(careerState, i, j)
+        return `<button class="choice" ${required >= 0 ? 'disabled' : ''} data-act="equip" data-id="${j}" aria-pressed="${current.ids[i] === j}">
       <img alt="" src="${preview.photo(d, i)}"><span><b>${name}<em>Sv. ${lvl}</em></b>
       <span class="mods">${mods.map((v, k) => (v ? `<i class="${v < 0 ? 'minus' : ''}">${v > 0 ? '+' : ''}${v} ${stats[k]}</i>` : '')).join('')}</span>
-      <span class="muted">${i === 0 ? `${skills[j].name} · ` : ''}${terrains[ground].name} uyumu ${num(fit)}</span></span>${j === id ? icon('Check') : icon('ChevronRight')}</button>`
+      <span class="muted">${required >= 0 ? titles[required] + ' kupası · ' : ''}${i === 0 ? `${skills[j].name} · ` : ''}${terrains[ground].name} uyumu ${num(fit)}</span></span>${j === id ? icon('Check') : icon('ChevronRight')}</button>`
       })
       .join('')
-    body = `<div class="choices">${cards}</div>`
+    body = `<div class="choices">${cards}</div>${synergy(current.ids)}`
   }
   modal(types[i], tabs + body, 'drawer workshop')
   dialog.scrollTop = 0
@@ -385,7 +404,7 @@ function configureSkills() {
  ${pair('attack', 'Saldırı', 'Q')}${pair('defense', 'Savunma', 'E')}
  <h3>Özel · ${choices[0][current.ids[0]][0]}<kbd>Boşluk</kbd></h3>
  <div class="ability-card special"><div>${icon(set.special.icon)}<b>${set.special.name}</b><em>${icon('Zap')}${set.special.cost}</em></div><span>${set.special.desc} ${set.special.hint}</span></div>
- <details><summary>Kaçınma, aldatma ve kombolar</summary>${comboGuide}</details>
+ ${synergy(current.ids)}<details><summary>Kaçınma, aldatma ve kombolar</summary>${comboGuide}</details>
  <p class="tip">Özel yetenek saldırı halkasına bağlıdır. Normal bekleme süresi 2 sn, özel yetenekte 3 sn. Kalkan gelen saldırıyı yansıtırsa bekleme biter.</p>
  <button class="primary" data-act="close">Tamam ${icon('Check')}</button>`,
     'skills-modal',
@@ -462,7 +481,7 @@ function goHome() {
   document.body.classList.remove('playing')
   setAudio()
 }
-function start(series = false) {
+function start(series = false, match = null) {
   if (dialog.open) close()
   $('#home').hidden = true
   $('#battle').hidden = false
@@ -471,12 +490,15 @@ function start(series = false) {
   fight = battleScreen({
     player: structuredClone(current),
     botId,
-    difficulty,
+    match,
+    openCareer,
+    locked: (slot, id) => lock(careerState, slot, id) >= 0,
+    difficulty: match?.level ?? difficulty,
     memory,
     profile,
     reward,
     modify: wallet,
-    id: series ? 0 : ground,
+    id: match?.ground ?? (series ? 0 : ground),
     series,
     icon,
     goHome,
@@ -490,6 +512,21 @@ document.addEventListener('click', async (e) => {
     i = Number(b.dataset.id)
   if (action !== 'audio') sound()
   switch (action) {
+    case 'career':
+      openCareer(i)
+      break
+    case 'claim':
+      if (claim(careerState, profile, i)) {
+        commitProfile()
+        persist('career', careerState)
+        sound('upgrade')
+        update()
+      }
+      openCareer(1)
+      break
+    case 'tournament':
+      start(false, bracket(careerState, current, memory))
+      break
     case 'audio':
       toggleSound()
       setAudio()
@@ -541,6 +578,7 @@ document.addEventListener('click', async (e) => {
       parts((activeLayer + i + types.length) % types.length, b.dataset.tab)
       break
     case 'dye': {
+      if (i >= 12 + careerState.cups) break
       const colors = palette(current)
       colors[activeLayer] = i
       current.colors = colors
@@ -567,6 +605,7 @@ document.addEventListener('click', async (e) => {
       refresh()
       break
     case 'equip':
+      if (lock(careerState, activeLayer, i) >= 0) break
       current.ids[activeLayer] = i
       close()
       sound('equip')
@@ -607,6 +646,8 @@ document.addEventListener('click', async (e) => {
  <h3>04 &nbsp; Merkez veya tur</h3><p>F ile yeşil halkaya yerleş. 0,85 saniye tek başına kalırsan devrin %30’a kadar artar. Saniyede 1,5 dönüş enerjisi ve 5 yetenek enerjisi toplar, %20 daha az savrulursun. Z ve X ile sola veya sağa tur at. Kesintisiz turda zemin enerji tüketmez. Her tur %20 devir kazandırır, sınır %40. Darbe alan rakibin turu bozulur. Dört saniye içinde çarparsan Sapan vuruşu yaparsın. Ani ters dönüş hızını düşürür. Aynı düğmeye tekrar dokunmak otomatik takibe döndürür.</p>
  <h3>05 &nbsp; Kamerayı yönet</h3><p>C veya kamera düğmesiyle serbest kameraya geç. Sürükleyerek döndür, tekerlek veya iki parmakla yakınlaş. WASD, sağ tuşla sürükleme veya iki parmakla kaydır. R ile ortala. Bu sırada topacın seçtiğin rotayı izler.</p>
  <h3>06 &nbsp; Düelloyu kazan</h3><p>Duvara çarpan topaç yavaşlar. E ile Kalkan açarsan gelen saldırının %65’i rakibe döner ve bekleme sürelerin sıfırlanır. Darbe ilk 0,3 saniyede gelirse rakip 1,5 saniye sersemler. Çapa da ilk saldıranı sersemletir. Kırmızı şeritte “Vur!” işaretini görünce tekrar vurup onu dışarı atabilirsin. Rakibin dönüşü biterse de kazanırsın. 90 saniye sonunda dönüş enerjisi yüksek olan kazanır.</p>
+ ${comboGuide}
+ <h3>Parça hasarı</h3><p>İsmin altındaki beş çizgi sırasıyla halka, disk, zırh, çekirdek ve ucu gösterir. Yarı cana inince vuruş, devir, savunma, enerji kazanımı veya yön tutuşu zayıflar. İki parça tamamen kırılmışsa kritik darbe topacı parçalar. Her maç yeni parçalarla başlar.</p>
  <h3>07 &nbsp; Geliştir</h3><p>Her biten turda galibiyet için 100, beraberlik için 70, mağlubiyet için 50 geliştirme puanı (GP) kazanırsın. Sağ üstteki GP düğmesinden bir parça seç. Bir parçanın seviyesi onu kullanan tüm topaçlarına yansır. Arena’da bot seviyesi otomatikse her 3 galibiyette bir artar. İstersen 1 ile 5 arasında sabitleyebilirsin.</p>`,
       )
       break

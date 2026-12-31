@@ -104,6 +104,70 @@ function section(layer, variant) {
     disc(rad, y + 0.009, y + 0.042, alu, rad * 0.94, 8, x, z, a)
     disc(rad * 0.58, y + 0.042, y + 0.044, black, rad * 0.58, 6, x, z, a)
   }
+  // Prismatic fins and machined inserts sit on existing mounting profiles.
+  if (variant >= (layer === 0 ? 8 : 5)) {
+    const rare = variant === (layer === 0 ? 9 : 6)
+    const n = rare ? 10 : 6
+    const metal = rare ? brass : polish
+    for (let k = 0; k < n; k++) {
+      const a = (k * TAU) / n
+      if (layer === 0) {
+        blade(
+          [
+            [1.1, -0.15],
+            [1.94, -0.25],
+            [2.41, 0.13],
+            [1.65, 0.18],
+          ],
+          0.68,
+          0.1,
+          0.035,
+          metal,
+          a,
+        )
+        blade(
+          [
+            [1.28, -0.066],
+            [1.88, -0.15],
+            [2.26, 0.081],
+            [1.72, 0.094],
+          ],
+          0.81,
+          0.05,
+          0.018,
+          k % 2 ? 'glow' : 'paint',
+          a,
+        )
+        screw(1.46, 0, 0.87, a)
+      } else if (layer === 1) {
+        disc(0.21, -0.12, 0.135, rare ? gun : carbon, 0.16, 6, 1.7, 0, a)
+        screw(1.7, 0, 0.14, a, 0.12)
+      } else if (layer === 2) {
+        blade(
+          [
+            [1.33, -0.29],
+            [1.66, -0.29],
+            [1.84, 0.04],
+            [1.61, 0.34],
+            [1.33, 0.25],
+          ],
+          -0.54,
+          0.34,
+          0.043,
+          'paint',
+          a,
+        )
+        disc(0.09, -0.2, -0.144, metal, 0.12, 6, 1.61, 0, a)
+      } else if (layer === 3) {
+        add(new T.BoxGeometry(0.095, 0.54, 0.135).rotateX(0.34), metal, 0.85, -0.84, 0, a)
+      } else disc(0.042, -1.56, -1.39, metal, 0.075, 6, 0.22, 0, a)
+    }
+    if (layer === 0) torus(1.09, 0.047, 0.88, 'glow', n)
+    if (layer === 1) torus(1.81, 0.035, 0.035, 'glow', 40)
+    if (layer === 3) for (let j = 0; j < 4; j++) torus(0.83, 0.047, -0.65 - 0.125 * j, j % 2 ? metal : 'glow')
+    if (layer === 4) torus(0.28, 0.045, -1.49, 'glow', n)
+    variant = (rare ? [3, 0, 3, 4, 3] : [1, 4, 0, 3, 2])[layer]
+  }
   if (layer === 0) {
     const n = [6, 4, 5, 3, 8, 6, 2, 4][variant],
       bladeMat = [alu, gun, chrome, chrome, iron, chrome, alu, iron][variant]

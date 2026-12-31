@@ -38,6 +38,7 @@ export const canCast = (p, slot) =>
   p.energy > 0 &&
   !p.out
 function gain(p, amount) {
+  if (p.setBonus === 'reactor') amount = Math.round(amount * 1.2)
   if (damaged(p, 3)) amount = Math.round(amount * 0.75)
   const before = p.charge
   p.charge = Math.min(chargeRules.max, before + amount)
@@ -59,6 +60,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     return {
       ...s,
       ...motionState(),
+      guard: s.setBonus === 'reactor' ? Math.max(0, s.guard - 5) : s.guard,
       ...combatState(),
       hp: [100, 100, 100, 100, 100],
       shattered: false,
@@ -334,7 +336,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     p.recoil = Math.max(0, p.recoil - dt)
     p.stagger = Math.max(0, p.stagger - dt * 2)
     p.slow = Math.max(0, p.slow - dt)
-    const grip = (0.77 + p.fit * 0.0046) / floor.slide
+    const grip = ((ground === 2 && p.setBonus === 'ice' ? 1.2 : 1) * (0.77 + p.fit * 0.0046)) / floor.slide
     if (p.wind || p.evasion || p.retreat || p.feint > 0) {
       const drag = Math.exp(-(p.wind ? 6 : 0.85) * dt)
       p.vx *= drag
@@ -501,11 +503,15 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
         clamp(0.48 + relative * 0.055, 0.55, 1.42)
       const ram = inside(q) ? 2.4 : 1.5
       const attackScale = ring
-        ? [1, 3.1, 1.55, 2, 1.28, 1.35, 1.4, ram][p.index]
+        ? [1, 3.1, 1.55, 2, 1.28, 1.35, 1.4, ram, 1.25, 1.7][p.index]
         : p.active === 'rush'
           ? 1.65
           : 1
-      const pushScale = ring ? [2.6, 1, 1, 1.6, 1, 1.3, 1, ram][p.index] : p.active === 'shove' ? 2.1 : 1
+      const pushScale = ring
+        ? [2.6, 1, 1, 1.6, 1, 1.3, 1, ram, 1.15, 1.35][p.index]
+        : p.active === 'shove'
+          ? 2.1
+          : 1
       const absorb = (shield ? 0.7 : anchor ? 0.3 : 1) * (q.stationed ? 0.8 : 1)
       const impact = pow * 0.034 * (1.5 - q.guard / 100) * attackScale * (p.sling > 0 ? 1.25 : 1)
       const absorbed = shield ? impact * shieldRules.reflect : 0
@@ -530,7 +536,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     const ab = attack(a, b),
       ba = attack(b, a)
     function receive(q, atk, dir) {
-      const kick = (impulse * atk.recoil + (contact ? atk.push : 0)) / q.mass
+      const kick =
+        ((q.setBonus === 'titan' ? 0.82 : 1) * (impulse * atk.recoil + (contact ? atk.push : 0))) / q.mass
       q.vx += dir * nx * kick
       q.vz += dir * nz * kick
       if (!contact) return
@@ -580,6 +587,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       if (!contact || guarding(q) || p.stun) return
       const special = p.active === 'ring'
       if (inbound > relative * 0.25 || p.chasing) interruptOrbit(q, state.events, special && p.index === 5)
+      if (special && p.index === 8) q.charge = Math.max(0, q.charge - 18)
+      if (special && p.index === 9) p.haste = 3
       if (special && p.index === 6) {
         const healed = Math.min(100 - p.energy, 6, hit.damage * 2)
         p.energy += healed

@@ -30,6 +30,9 @@ export function battleScreen({
   icon,
   goHome,
   esc,
+  match,
+  openCareer,
+  locked,
   botId = 0,
   difficulty = 0,
   profile,
@@ -70,7 +73,8 @@ export function battleScreen({
   const keys = new Set(),
     pName = esc(player.name)
   const btn = (act, txt, style = 'thin') => `<button class="${style}" data-do="${act}">${txt}</button>`
-  const roundName = () => (series ? `Tur ${id + 1}/3 &nbsp; · &nbsp; ${score[0]} – ${score[1]}` : 'Hızlı maç')
+  const roundName = () =>
+    match?.label ?? (series ? `Tur ${id + 1}/3 &nbsp; · &nbsp; ${score[0]} – ${score[1]}` : 'Hızlı maç')
   const show = (msg, t = 1.35) => {
     info.textContent = msg
     tipTimer = t
@@ -120,7 +124,9 @@ export function battleScreen({
   }
   function round() {
     tape = recorder()
-    bot = adapt(opponentFor(botId, id, palette(player)[0]), memory, botLevel(profile.wins, difficulty))
+    bot =
+      match?.bot ??
+      adapt(opponentFor(botId, id, palette(player)[0]), memory, botLevel(profile.wins, difficulty))
     slowdown = 0
     earned = 0
     // One part change for the CPU on entering the ice arena.
@@ -132,7 +138,7 @@ export function battleScreen({
       profile.levels,
       [player.loadout, bot.loadout],
       botLevel(profile.wins, difficulty),
-      { read: bot.style, personality: minds[botId] },
+      { read: bot.style, personality: match?.personality ?? minds[botId] },
     )
     stage.setup($('#field'), id, [player, bot])
     const head = (d, p, i) =>
@@ -338,7 +344,7 @@ export function battleScreen({
   <div class="scorecard"><span>${pName}<b>${Math.ceil(duel.a.energy)}</b></span><small>Dönüş</small><span>${bot.name}<b>${Math.ceil(duel.b.energy)}</b></span></div>
   <div class="motion-summary"><span>Merkez<b>${duel.a.centerTime.toFixed(1).replace('.', ',')} sn</b></span><span>Tam tur<b>${duel.a.laps}</b></span><span>Sapan vuruşu<b>${duel.a.launches}</b></span></div>
   <div class="earned">${icon('Hexagon')} <strong>+${earned} GP</strong><span>Toplam ${profile.points} GP</span></div>
-  ${last ? btn('replay', 'Tekrar oyna ' + icon('RotateCw'), 'primary') : btn('next', terrains[id + 1].name + ' turuna geç ' + icon('ChevronRight'), 'primary')}
+  ${match ? `<p class="prize-msg">${duel.prize}</p>${btn('career', 'Turnuvaya dön ' + icon('Trophy'), 'primary')}` : last ? btn('replay', 'Tekrar oyna ' + icon('RotateCw'), 'primary') : btn('next', terrains[id + 1].name + ' turuna geç ' + icon('ChevronRight'), 'primary')}
   ${btn('highlight', 'Son darbeyi izle ' + icon('Play'))}
   ${last ? btn('upgrade', 'Parçaları geliştir ' + icon('ChevronsUp')) : ''}${!last && !spent ? btn('swap', 'Parça değiştir · 1 hak') : ''}${btn('home', 'Atölyeye dön')}</div></div>`
   }
@@ -349,6 +355,7 @@ export function battleScreen({
     const row = (name, i) =>
       `<div class="swap-row"><small>${name}</small>${choices[i]
         .map(([p], j) => {
+          if (locked(i, j)) return ''
           let ids = player.ids.slice()
           ids[i] = j
           const next = build(ids, profile.levels).fits[id + 1]
@@ -493,7 +500,12 @@ export function battleScreen({
       if (!duel.result) updateSpin([duel.a, duel.b], id, view.stereo)
       if (duel.result) {
         stopSpin()
-        earned = reward(duel)
+        earned = reward(duel, {
+          match,
+          name: bot.name,
+          arena: terrains[id].name,
+          mode: series ? 'Üçlü seri' : 'Hızlı maç',
+        })
         screen = 'slow'
         time = duel.a.shattered || duel.b.shattered ? 1.28 : 0.82
         show(duel.result.reason === 'Arena dışı' ? 'Bitirici vuruş · Arena dışı' : duel.result.reason)
@@ -506,6 +518,10 @@ export function battleScreen({
     if (!b) return
     sound()
     switch (b.dataset.do) {
+      case 'career':
+        goHome()
+        openCareer()
+        break
       case 'highlight':
         review()
         break
@@ -573,6 +589,7 @@ export function battleScreen({
       case 'choose': {
         if (!swapping || spent) return
         const [i, j] = b.dataset.val.split('').map(Number)
+        if (locked(i, j)) return
         player.ids[i] = j
         spent = true
         next()
