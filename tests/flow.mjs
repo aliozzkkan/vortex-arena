@@ -97,6 +97,11 @@ try {
         throw Error('Turda önceki rota seçili')
       }
       click('[data-do=launch]')
+      if (
+        document.querySelectorAll('.action').length !== 6 ||
+        document.querySelectorAll('.integrity i').length !== 10
+      )
+        throw Error('Hamleler ve parça durumu')
       if (!$('.action.defense').disabled || $('#charge-val').textContent !== '0')
         throw Error('Tur enerjisi sıfırlanmadı')
       if (!$('.action.attack').textContent.includes('Savur')) throw Error('Kayıtlı saldırı seçilemedi')
@@ -133,6 +138,14 @@ try {
       if (progress().rounds !== i + 1) throw Error('Tur sayısı hatalı')
       points += parseInt($('.earned strong').textContent)
       if (progress().points !== points) throw Error('Ödül bakiyeye yansımadı')
+      if (i === 0) {
+        click('[data-do=highlight]')
+        stage.draw = draw
+        tick()
+        stage.draw = () => {}
+        until('[data-do=home]')
+        if (progress().rounds !== 1 || progress().points !== points) throw Error('Tekrar ödülü değiştirdi')
+      }
       stage.draw = draw
       if (i === 0) {
         click('[data-do=swap]')
@@ -148,6 +161,30 @@ try {
         click('[data-do=exit]')
       }
     }
+    click('nav [data-act=career]')
+    if (!$('.tree')) throw Error('Turnuva ağacı')
+    click('[data-act=tournament]')
+    click('[data-do=launch]')
+    stage.draw = () => {}
+    until('.action.dodge:enabled')
+    click('.action.dodge')
+    if (!$('.action.dodge.active')) throw Error('Kaçış kontrolü')
+    until('[data-do=career]')
+    click('[data-do=career]')
+    if (!$('.tree')) throw Error('Turnuvaya dönülmedi')
+    click('.career-tabs [data-id="1"]')
+    click('[data-act=claim][data-id="0"]')
+    if (!$('[data-act=claim][data-id="0"]:disabled')) throw Error('Günlük ödül')
+    click('.career-tabs [data-id="3"]')
+    if (document.querySelectorAll('.history').length !== 4) throw Error('Geçmiş')
+    click('dialog [data-act=close]')
+    click('nav [data-act=arena]')
+    click('dialog [data-act=world][data-id="5"]')
+    click('dialog [data-act=play]')
+    if (!$('#weather') || $('.clock small').textContent !== 'Mekanik') throw Error('Özel arena')
+    click('[data-do=exit]')
+    stage.draw = draw
+    points = progress().points
     window.requestAnimationFrame = oldRAF
     return { rounds, points }
   })
@@ -164,13 +201,13 @@ try {
   assert.deepEqual((await read('project')).colors, [7, 6, 0, 0, 0])
   assert.equal((await read('project')).loadout.attack, 1)
   assert.equal(await p.locator('#name').textContent(), 'Turkuaz')
-  assert.equal((await read('progress')).rounds, 3)
+  assert.equal((await read('progress')).rounds, 4)
   assert.equal((await read('progress')).levels['0-0'], 2)
   assert.equal(await p.locator('#stats strong').first().textContent(), '82')
   assert.equal(await p.locator('#funds').textContent(), result.points - 50 + ' GP')
   assert.deepEqual(errors, [])
   console.log(
-    'Rota seçimi, hareket özeti, serbest kamera, yetenek enerjisi, kalkan, boya, kayıt, bot seçimi, üç maç, duraklatma, parça değişimi, ödüller, tekrar oynama ve kalıcı yükseltme başarılı.',
+    'Turnuva, tekrar, görevler, özel arena, rota seçimi, hareket özeti, serbest kamera, yetenek enerjisi, kalkan, boya, kayıt, bot seçimi, üç maç, duraklatma, parça değişimi, ödüller, tekrar oynama ve kalıcı yükseltme başarılı.',
   )
 } finally {
   await browser.close()

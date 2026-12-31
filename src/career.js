@@ -1,3 +1,4 @@
+import { worlds } from './environments.js'
 import { bots, choices, paintNames, opponentFor, palette } from './rules.js'
 import { adapt, minds } from './strategy.js'
 export const titles = ['Bronz', 'Gümüş', 'Altın', 'Elmas', 'Usta']
@@ -68,7 +69,14 @@ export function bracket(c, player, memory) {
   const names = ['Sen', ...order.map((i) => bots[i].name), boss.name]
   const stages = [names, ['Sen', bots[semi].name, bots[other].name, boss.name], ['Sen', boss.name]]
   const botId = round === 0 ? order[0] : semi
-  const ground = (round + rank) % 3,
+  const world = [
+    [0, 0, 1],
+    [0, 2, 5],
+    [4, 1, 3],
+    [3, 5, 6],
+    [2, 4, 6],
+  ][rank][round]
+  const ground = worlds[world].ground ?? (round + rank) % 3,
     hue = palette(player)[0]
   const bot =
     round === 2
@@ -85,6 +93,7 @@ export function bracket(c, player, memory) {
     level,
     bot,
     ground,
+    world,
     boss,
     personality: round === 2 ? boss.style : minds[botId],
     label: titles[rank] + ' · ' + rounds[round],

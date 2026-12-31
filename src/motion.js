@@ -45,6 +45,7 @@ export function motionState() {
 }
 export function speedFactor(p) {
   return (
+    (p.boost > 0 ? 1.23 : 1) *
     (p.haste > 0 ? 1.2 : 1) *
     (1 + Math.max(p.centerBoost, p.orbitBoost)) *
     (1 - (0.25 * p.braking) / 1.2) *

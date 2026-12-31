@@ -3,6 +3,7 @@ import { impacts, wake } from './effects.js'
 import { exposed } from './duel.js'
 import { arenaZones } from './zone.js'
 import { arenaCamera } from './camera.js'
+import { fieldView } from './fieldView.js'
 import * as T from 'three'
 import { top, studio } from './top.js'
 import { paints, palette } from './rules.js'
@@ -160,7 +161,8 @@ export function getStage() {
   const plane = new T.Mesh(new T.CircleGeometry(7.05, 128), mat)
   plane.rotation.x = -Math.PI * 0.5
   s.add(plane)
-  const zones = arenaZones(s)
+  const zones = arenaZones(s),
+    field = fieldView(s)
   const pieces = new T.Group()
   s.add(pieces)
   const make = (geometry, material, x, y, z) => {
@@ -278,7 +280,7 @@ export function getStage() {
         tr = trails[i]
       const tilt =
         0.057 + (p.stun > 0 ? 0.23 : 0) + p.stagger * 0.33 + Math.pow(1 - p.energy * 0.01, 4) * 0.37
-      m.position.set(p.x, 0.564, p.z)
+      m.position.set(p.x, 0.564 + p.lift, p.z)
       m.rotation.set(Math.cos(clock * 7) * tilt, p.spin, Math.sin(clock * 7) * tilt, 'ZXY')
       if (!d.launched) m.rotation.y = clock * 0.39 * p.sign
       if (p.energy === 0) m.rotation.z = 1.1 * Math.min(1, finishTime * 4)
@@ -326,6 +328,7 @@ export function getStage() {
       markers[i].style.opacity =
         d.result || Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || Math.abs(v.z) > 1 ? 0 : 1
     })
+    field(d.field, d.time)
     zones(d, clock)
     fx.tick(dt)
     r.render(s, camera)

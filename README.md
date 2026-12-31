@@ -2,7 +2,9 @@
 
 **[Tarayıcıda oyna](https://aliozzkkan.github.io/vortex-arena/)** · WebGL 2 destekli bir tarayıcıda aç, **Savaşa Başla** ve ardından **Fırlat** düğmesine bas.
 
-Türkçe, tek oyunculu bir WebGL 2 topaç oyunu. Sekiz saldırı halkası ve diğer dört katmanda beşer parça var. Toplam 5.000 farklı topaç kurabilir, her bir katmanı 12 renkten biriyle boyayabilirsin. Koleksiyonda dokuz hazır tasarım bulunur. Arena menüsünden Pars, Şafak, Ayaz, Bora, Mercan veya Atlas’ı seç. Hızlı maçta istediğin zeminde, üçlü seride sırayla toprak, cam ve buzda oynarsın.
+**v1.1** · Türkçe bir WebGL 2 topaç oyunu. On halka ve diğer dört katmanda yedişer parçayla 24.010 farklı kombinasyon kurabilirsin. Başlangıçta 12 tasarım, 12 boya ve 33 parça kullanılabilir. Kariyerdeki beş kupayla beş nadir parçayı ve beş özel boyayı aç.
+
+GitHub Pages sürümü tek oyunculudur. İki kişilik oyun için [yerel WebSocket sunucusu ve istemci modülü](docs/multiplayer.md) geliştirme aşamasındadır.
 
 ![Kuzgun topacının beş katmanı, özellikleri ve zemin uyumu](docs/atolye.jpg)
 
@@ -19,6 +21,7 @@ Terminalde gösterilen yerel adresi aç. **Arena** menüsünden rakibini seç, a
 
 | Komut | İşlev |
 | --- | --- |
+| `npm run server` | Yerel eşleşme sunucusunu 127.0.0.1 üzerinde başlatır. |
 | `npm test` | Oyun fiziği, botlar, yetenekler, parça kombinasyonları, kamera ve ilerleme testlerini çalıştırır. |
 | `npm run browser` | Geliştirme sunucusu açıkken Chromium ile atölye ve üç turluk seri akışını sınar. Tarayıcı yolunu `BROWSER`, sunucu adresini `TEST_SERVER` ile ayarlayabilirsin. |
 | `npm run build` | Site dosyalarını ve lisans bildirimlerini `dist/` dizinine yazar. |
@@ -31,12 +34,42 @@ Terminalde gösterilen yerel adresi aç. **Arena** menüsünden rakibini seç, a
 2. Modeli sürükle, çift tıklayarak ilk bakış açısına dön. Alttaki renk noktaları tüm topacı boyar. Palet simgesinden veya bir parçanın **Boya** sekmesinden yalnızca seçili katmanın rengini değiştir. Yer imi düğmesi tasarımı renkleriyle birlikte koleksiyona kaydeder.
 3. Zemini seçip **Savaşa Başla** düğmesine bas. **Arena** menüsü üç turluk seriyi de sunar. Seri boyunca tek bir katmanı değiştirebilirsin. Serideki değişiklik kayıtlı tasarımını etkilemez.
 4. Arenaya dokunarak hedef seç veya **Fırlat** ile merkeze yönel. Hareketi sürükleyerek, yön tuşlarıyla ya da WASD ile etkile. Bırakınca otomatik hareket devam eder.
-5. Maç sırasında **Q**, **E**, **Boşluk** veya ekrandaki üç düğmeyle yetenekleri kullan. **Esc** veya **P** ile duraklat.
+5. Maç sırasında **Q**, **E**, **Boşluk**, **B**, **Shift**, **V** veya ekrandaki altı düğmeyle yetenekleri kullan. **Esc** veya **P** ile duraklat.
 6. Sersemleyen rakibi kenarda tekrar vurup dışarı at veya ondan uzun süre dön. 90 saniye dolunca kalan dönüş enerjisi belirleyicidir.
 
-![Bora ve Mercan arasındaki düelloda merkez kontrolü ve anlık devirler](docs/arena.jpg)
+![Mekanik arenada tamponlar, hız şeritleri ve altı hamle](docs/arena.jpg)
+
+## Kariyer ve garaj
+
+**Kariyer → Turnuva** üzerinden sekiz kişilik elemeye gir. Çeyrek final, yarı final ve finali kazandığında kupayı alırsın. Her turdan önce atölyeye dönebilirsin. Beraberlikte aynı turu oynarsın. Yenilince yeni bir çeyrek final başlar. Usta ligini tekrar oynayabilirsin.
+
+| Lig | Son rakip | Parça | Boya |
+| --- | --- | --- | --- |
+| Bronz | Kıvılcım | Elmas Uç | Kutup |
+| Gümüş | Bazalt | Osmiyum | Amber |
+| Altın | Siper | Pulsar | Fosfor |
+| Elmas | Vega | Plazma | Orkide |
+| Usta | Helios | Güneş Tacı | Şampanya |
+
+**Görevler** sekmesinden günlük üç hedefi ve ödüllerini takip et. Kazandığın GP’yi gece yarısından önce al. **Garaj** kupalarını, **Geçmiş** son 20 maçını ve kariyer istatistiklerini gösterir. İlerleme, bot gözlemleri ve tasarımlar tarayıcının yerel deposunda tutulur. Gizli pencere, farklı cihaz veya bağımsız HTML kaydı ayrı olabilir.
+
+## Özel arenalar
+
+**Arena** menüsünde bir alan seçip **Hızlı maç** ile başla. Atölyede temel zeminlerden birine basarsan klasik koşullara dönersin. Üçlü seri her zaman klasik zeminleri kullanır.
+
+| Arena | Zemin | Taktik |
+| --- | --- | --- |
+| Volkan | Toprak | Kesik halkalar 2,5 sn sonra yanar. Lavda saniyede 5 dönüş enerjisi kaybedersin. |
+| Buzul | Buz | Her üç çarpışmada bir çatlak şerit genişler. Dış bölgede tutuş %45 azalır. |
+| Manyetik | Cam | Dört saniyede bir yön değiştiren kutuplar metal ağırlıklı tasarımları daha güçlü çeker. |
+| Fırtına | Toprak | Okları takip et. Beş saniyede bir rüzgâr yön değiştirir. Çapa ile diren. |
+| Mekanik | Cam | Hareketli tamponları geçip turkuaz şeritlerle 1,3 sn boyunca %23 devir kazan. |
+| Ay | Buz | Darbelerde daha uzağa savrulur, sert temaslarda zıplarsın. |
 
 ## Bot seviyesi
+
+Botların atak, sabırlı, savunmacı veya fırsatçı kişilikleri vardır. İkinci seviyeden itibaren önceki maçlarındaki merkez, tur yönü, kalkan ve hücum tercihlerini okuyabilir, parça veya karşı hamle değiştirebilirler. **Arena** ekranı rakibinin hazırlığını gösterir.
+
 
 **Arena** menüsünde **Oto** seçiliyse her üç düello galibiyetinde bot bir seviye yükselir. 12 galibiyetle en yüksek seviyeye ulaşır. 1–5 arasından sabit seviye de seçebilirsin. Zorluk, botun kararlarını ve tepki süresini değiştirir. Botun parça puanları, fizik kuralları ve yetenek maliyetleri tüm seviyelerde aynıdır.
 
@@ -89,8 +122,11 @@ Mavi çubuk her turda sıfırdan başlar ve en fazla 100 enerji biriktirir. Topa
 | E veya 2 | Kalkan | 20 | İlk saldırının %65’ini yansıtır, itişi %30 azaltır ve beklemeyi sıfırlar. İlk 0,3 saniyedeki isabet saldıranı sersemletir. |
 | E veya 2 | Çapa | 40 | Merkeze yönelir ve Kilit’i kaldırır. 2 saniye boyunca Kilit’i önler ve savrulmayı %70 azaltır. |
 | Boşluk veya 3 | Halkanın yeteneği | 60 | Meteor iter, Makas hasarı artırır, Kontra savunma ve karşı saldırı sağlar, Yıldırım hasar ve itişi güçlendirir, Kilit rakibi 2,5 saniye yavaşlatır. |
+| B | Aldat | 10 | Kısa süre ileri atılıp geri çekilir. Bekleme süresi 0,82 sn. |
+| Shift | Kaçın | 15 | 0,32 sn yana sıçrar. İlk 0,2 sn içinde darbeyi atlatırsan 2,5 sn boyunca +%20 devir kazanırsın. Bekleme süresi 0,68 sn. |
+| V | Kırıcı | 35 | Bir saniye sonra Kalkan veya Çapa’yı deler. Hazırlanırken darbe alırsa iptal olur. Bekleme süresi 3 sn. |
 
-Yukarıdaki savunma bonusları dışında, normal hamlelerden sonra tüm yetenekler 2 saniye, özel hamleden sonra 3 saniye bekler. Saldırı hamleleri ilk isabete kadar en fazla 1,45 saniye sürer. Kontra için isabet penceresi 3 saniyedir.
+Q ve E hamlelerinde bekleme süresi 2 saniye, özel hamlede 3 saniyedir. Saldırı hamleleri ilk isabete kadar en fazla 1,45 saniye sürer. Kontra için isabet penceresi 3 saniyedir.
 
 ### Yeni halkalar
 
@@ -99,8 +135,26 @@ Yukarıdaki savunma bonusları dışında, normal hamlelerden sonra tüm yetenek
 | Bora | Spiral Karbon | **Kasırga** rakibin devir bonuslarını ve tur ilerlemesini siler. 1,8 saniye boyunca yeniden merkez ve tur bonusu almasını engeller. |
 | Mercan | Çift Hilal | **Sifon** verdiğin darbe hasarının iki katı kadar dönüş enerjisi yeniler. Tek vuruşta en çok 6 puan kazanırsın. |
 | Atlas | Kobalt Pençe | **Koçbaşı** hasarı ve itişi 1,5 katına çıkarır. Rakip merkezdeyse çarpan 2,4 olur. |
+| Tayf | Prizma | **Kırınım** rakibin 18 yetenek enerjisini dağıtır. |
+| Helios | Güneş Tacı | **Gün Doğumu** 1,7 kat hasar verir. İsabette 3 saniye +%20 devir sağlar. |
 
 Kalkan, Çapa veya Kontra ile Kasırga ve Sifon’un özel etkilerini durdurabilirsin. Her saldırının ve halka yeteneğinin kendine özgü bir hareket izi var.
+
+### Kombolar
+
+- **Girdap** için tam turdan sonra Sapan hazırken Q kullan. Hasar %30 artar.
+- **İntikam** için altın kalkandan sonraki 1,5 saniye içinde Q kullan. Hasar %45 artar.
+- **Yan darbe** için Kaçın’dan sonraki 1,6 saniye içinde Savur kullan. Hasar %20, itiş %50 artar.
+- **Yıldız patlaması** için merkezi beş saniye tutup özel hamleyi kullan. Hasar %60 artar.
+- **Üçlü seri** için en fazla dörder saniye arayla üç temiz vuruş yap. Üç saniye boyunca vuruş gücün %20 artar.
+
+### Parça hasarı ve tekrar
+
+İsimlerin altındaki beş çizgi sırasıyla halka, disk, zırh, çekirdek ve ucu gösterir. Sağlık yarıya indiğinde halka vuruşu, disk devri, zırh savunmayı, çekirdek enerji kazanımını düşürür. Hasarlı uçta yön tutmak zorlaşır. İki parça tamamen kırıldığında korunmasız kritik vuruş topacı parçalar. Her tur tam sağlamlıkla başlar. Maç sonundaki **Son darbeyi izle** düğmesi son çarpışmayı farklı kameradan yarı hızda oynatır.
+
+### Set bonusları
+
+**Yetenek seti** veya parça seçim ekranında set gereksinimlerine bak. Titan savrulmayı %18 azaltır. Hayalet daha uzun bir kaçış sağlar. Reaktör 5 savunma puanı karşılığında yetenek enerjisi kazanımını %20 artırır. Buz avcısı buzda %20 daha fazla tutuş sağlar.
 
 ## Serbest kamera
 

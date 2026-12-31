@@ -1,3 +1,4 @@
+import { worldName, worlds } from './environments.js'
 import { recorder } from './replay.js'
 import { damageInfo } from './damage.js'
 import { comboGuide } from './tactics.js'
@@ -30,6 +31,7 @@ export function battleScreen({
   icon,
   goHome,
   esc,
+  world = 0,
   match,
   openCareer,
   locked,
@@ -138,7 +140,7 @@ export function battleScreen({
       profile.levels,
       [player.loadout, bot.loadout],
       botLevel(profile.wins, difficulty),
-      { read: bot.style, personality: match?.personality ?? minds[botId] },
+      { world, read: bot.style, personality: match?.personality ?? minds[botId] },
     )
     stage.setup($('#field'), id, [player, bot])
     const head = (d, p, i) =>
@@ -148,7 +150,7 @@ export function battleScreen({
       <em class="mini-charge">${icon('Zap')}<span id="charge${i}">0</span></em>
       </div><div class="integrity" id="parts${i}">${types.map((t) => `<i title="${t}"></i>`).join('')}</div><span class="motion-state" id="move${i}"></span></div>`
     $('#hud').innerHTML =
-      `${btn('exit', icon('ArrowLeft'), 'icon')}${head(player, duel.a, 0)}<div class="clock"><b id="seconds">1:30</b><small>${terrains[id].name}</small></div>${head(bot, duel.b, 1)}${btn('pause', icon('Pause'), 'icon')}`
+      `${btn('exit', icon('ArrowLeft'), 'icon')}${head(player, duel.a, 0)}<div class="clock"><b id="seconds">1:30</b><small>${worldName(world, terrains[id].name)}</small>${world ? '<span id="weather"></span>' : ''}</div>${head(bot, duel.b, 1)}${btn('pause', icon('Pause'), 'icon')}`
     $('#hud [data-do=exit]').ariaLabel = 'Atölyeye dön'
     $('#hud [data-do=pause]').ariaLabel = 'Duraklat'
     screen = 'ready'
@@ -162,6 +164,7 @@ export function battleScreen({
     show(bot.note ? bot.name + ' · ' + bot.note : '', 2.6)
     readyState = `${routeButtons(icon)}<div class="foot playpanel"><div><small>${roundName()}</small><strong><span class="fixed-text">Yön seçmek için arenaya dokun</span><span class="free-text">Kamerayı sürükle, sonra fırlat</span></strong></div>${btn('launch', `Fırlat ${icon('ChevronsRight')}`, 'primary')}</div>`
     panel.innerHTML = readyState
+    if (world) $('#weather').textContent = duel.field.text
     stage.draw(duel, 0)
   }
   function launch(pos) {
@@ -230,6 +233,7 @@ export function battleScreen({
             : ''
       }
     }
+    if (world) $('#weather').textContent = duel.field.text
     const sec = Math.max(0, 90 - Math.floor(duel.time))
     $('#seconds').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
     ;[duel.a, duel.b].forEach((p, i) => {
@@ -252,6 +256,13 @@ export function battleScreen({
       $('#p' + i).style.width = p.energy + '%'
     })
   }
+  function damageReport() {
+    const showValue = (p, i) => `<b class="${p.hp[i] <= 50 ? 'worn' : ''}">%${Math.ceil(p.hp[i])}</b>`
+    return `<details class="condition"><summary>Parça durumu · ${duel.a.combos} kombo · ${duel.a.evades} kaçış</summary>
+    <div><b>Sen</b><span>Katman · Hasar etkisi</span><b>Rakip</b></div>
+    ${types.map((t, i) => `<div>${showValue(duel.a, i)}<span>${t}<small>${damageInfo[i]}</small></span>${showValue(duel.b, i)}</div>`).join('')}
+    <p>Yarı sağlamlıkta zayıflarsın. İki parçan kırıldıktan sonra kritik darbe alırsan parçalanırsın.</p></details>`
+  }
   function pause(guide = false) {
     if (screen !== 'run' && screen !== 'ready') return
     screen = 'pause'
@@ -264,7 +275,7 @@ export function battleScreen({
       panel.innerHTML = `<div class="veil"><div class="result guide">${comboGuide}${tactics}${btn('resume', 'Devam et ' + icon('Play'), 'primary')}</div></div>`
       return
     }
-    panel.innerHTML = `<div class="veil"><div class="result"><h2>Maç duraklatıldı</h2><p>Çarpışma +20, duvardan sekme +5 enerji verir.</p><div class="pause-skills">${Object.entries(
+    panel.innerHTML = `<div class="veil"><div class="result"><h2>Maç duraklatıldı</h2>${damageReport()}${world ? `<p>${worlds[world].name} · ${worlds[world].info}</p>` : ''}<p>Temel enerji kazancı çarpışmada 20, duvardan sekmede 5 puandır.</p><div class="pause-skills">${Object.entries(
       duel.a.set,
     )
       .map(
@@ -339,11 +350,11 @@ export function battleScreen({
             ? bot.name + ' durdu.'
             : 'Dönüş enerjin tükendi.'
           : reason + '.'
-    panel.innerHTML = `<div class="veil"><div class="result"><small>${series ? `Seri &nbsp; ${score[0]} – ${score[1]}` : terrains[id].name}</small>
+    panel.innerHTML = `<div class="veil"><div class="result"><small>${series ? `Seri &nbsp; ${score[0]} – ${score[1]}` : worldName(world, terrains[id].name)}</small>
   <h1>${title}</h1><p>${desc} ${duel.time.toFixed(1).replace('.', ',')} sn &nbsp; · &nbsp; ${duel.hits} çarpışma</p>
   <div class="scorecard"><span>${pName}<b>${Math.ceil(duel.a.energy)}</b></span><small>Dönüş</small><span>${bot.name}<b>${Math.ceil(duel.b.energy)}</b></span></div>
   <div class="motion-summary"><span>Merkez<b>${duel.a.centerTime.toFixed(1).replace('.', ',')} sn</b></span><span>Tam tur<b>${duel.a.laps}</b></span><span>Sapan vuruşu<b>${duel.a.launches}</b></span></div>
-  <div class="earned">${icon('Hexagon')} <strong>+${earned} GP</strong><span>Toplam ${profile.points} GP</span></div>
+  ${damageReport()}<div class="earned">${icon('Hexagon')} <strong>+${earned} GP</strong><span>Toplam ${profile.points} GP</span></div>
   ${match ? `<p class="prize-msg">${duel.prize}</p>${btn('career', 'Turnuvaya dön ' + icon('Trophy'), 'primary')}` : last ? btn('replay', 'Tekrar oyna ' + icon('RotateCw'), 'primary') : btn('next', terrains[id + 1].name + ' turuna geç ' + icon('ChevronRight'), 'primary')}
   ${btn('highlight', 'Son darbeyi izle ' + icon('Play'))}
   ${last ? btn('upgrade', 'Parçaları geliştir ' + icon('ChevronsUp')) : ''}${!last && !spent ? btn('swap', 'Parça değiştir · 1 hak') : ''}${btn('home', 'Atölyeye dön')}</div></div>`
@@ -372,6 +383,10 @@ export function battleScreen({
   }
   function event(ev) {
     const self = ev.s === duel.a
+    if (ev.kind === 'retreat') {
+      show((self ? player.name : bot.name) + ' · Aldatma', 0.74)
+      return
+    }
     if (ev.kind === 'release') {
       stage.cast(ev)
       sound('attack')
@@ -405,7 +420,7 @@ export function battleScreen({
       if (ev.s === duel.a) {
         show(
           {
-            claim: 'Merkez sende · +5 enerji/sn',
+            claim: 'Merkez sende · Enerji doluyor',
             lap: 'Sapan hazır · 4 sn içinde vur',
             brake: 'Sert dönüş · −%25 devir',
           }[ev.kind],
@@ -414,7 +429,8 @@ export function battleScreen({
         sound(ev.kind)
       }
     } else if (ev.kind === 'ability') {
-      show((ev.s === duel.a ? player.name : bot.name) + '  ·  ' + ev.move.name, 1)
+      const label = !self && ev.slot === 'feint' ? ev.s.set.attack.name : ev.move.name
+      show((self ? player.name : bot.name) + '  ·  ' + label, 1)
       stage.cast(ev)
       sound({ feint: 'attack', breaker: 'warning', dodge: 'brake' }[ev.slot] ?? ev.slot)
     } else {
@@ -503,7 +519,7 @@ export function battleScreen({
         earned = reward(duel, {
           match,
           name: bot.name,
-          arena: terrains[id].name,
+          arena: worldName(world, terrains[id].name),
           mode: series ? 'Üçlü seri' : 'Hızlı maç',
         })
         screen = 'slow'

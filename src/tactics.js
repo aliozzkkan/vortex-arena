@@ -105,6 +105,7 @@ export function tickCombat(s, q, dt, events, aim) {
     s.feint = 0
     s.retreat = 0.32
     aim(s, q, -8.5)
+    events.push({ kind: 'retreat', s })
   }
 }
 const timers = ['evasion', 'retreat', 'dodgeWindow', 'haste', 'riposte', 'chainTime', 'fury']

@@ -1,3 +1,4 @@
+import { worlds, worldName } from './environments.js'
 import { career, claim, today, lock, bracket, recordMatch, titles } from './career.js'
 import { careerView, synergy } from './careerView.js'
 import { setFor } from './rules.js'
@@ -158,7 +159,10 @@ function persist(k, v) {
 }
 let current = load('project', structuredClone(presets[0])),
   ground = load('ground', 0),
+  world = load('world', 0),
   saved = load('saved', [])
+if (!worlds[world]) world = 0
+ground = worlds[world].ground ?? (terrains[ground] ? ground : 0)
 let separated = false,
   activeLayer = -1,
   fight = null,
@@ -269,7 +273,7 @@ function update(d = current) {
   $('#grounds').innerHTML = terrains
     .map(
       (t, i) =>
-        `<button class="terrain land${i}" data-act="terrain" data-id="${i}" aria-pressed="${i === ground}" title="${t.info}"><b>${t.name}</b><span>${num(s.fits[i])} <em>uyum</em></span>${i === ground ? icon('Check') : ''}</button>`,
+        `<button class="terrain land${i}" data-act="terrain" data-id="${i}" aria-pressed="${i === ground}" title="${t.info}"><b>${ground === i ? worldName(world, t.name) : t.name}</b><span>${num(s.fits[i])} <em>uyum</em></span>${i === ground ? icon('Check') : ''}</button>`,
     )
     .join('')
 }
@@ -277,6 +281,7 @@ function refresh() {
   update()
   persist('project', current)
   persist('ground', ground)
+  persist('world', world)
 }
 function modal(title, body, mode = '') {
   dialog.className = mode
@@ -421,7 +426,9 @@ function arenaMenu() {
   <div class="difficulty-heading">Bot seviyesi <span>${difficulty ? 'Sabit' : 'Her 3 galibiyette bir seviye'} · Sv. ${level}</span></div>
   <div class="difficulty">${levels.map((label, i) => `<button data-act="difficulty" data-id="${i}" aria-pressed="${difficulty === i}">${label}</button>`).join('')}</div>
   <p class="strategy">${minds[botId]} · ${strategies[level - 1]} ${rivals[botId].note}</p>
-  <button class="mode" data-act="play">${icon('Swords')}<span><b>Hızlı maç</b>${terrains[ground].name} zemininde tek düello.</span>${icon('ChevronRight')}</button>
+  <div class="world-select">${worlds.map((w, i) => `<button data-act="world" data-id="${i}" aria-pressed="${i === world}" style="--tint:${w.tint}">${icon(w.icon)}${w.name}</button>`).join('')}</div>
+  <p class="field-guide">${worlds[world].info} <b>${terrains[ground].name} · ${num(describe(current.ids).fits[ground])} uyum</b></p>
+  <button class="mode" data-act="play">${icon('Swords')}<span><b>Hızlı maç</b>${worldName(world, terrains[ground].name)} arenasında tek düello.</span>${icon('ChevronRight')}</button>
   <button class="mode" data-act="series">${icon('Layers')}<span><b>Üçlü seri</b>Toprak, cam ve buzda üç tur. Bir parça değiştirebilirsin.</span>${icon('ChevronRight')}</button>`,
     'arena-menu',
   )
@@ -498,6 +505,7 @@ function start(series = false, match = null) {
     profile,
     reward,
     modify: wallet,
+    world: match?.world ?? (series ? 0 : world),
     id: match?.ground ?? (series ? 0 : ground),
     series,
     icon,
@@ -600,7 +608,14 @@ document.addEventListener('click', async (e) => {
     case 'part':
       parts(i)
       break
+    case 'world':
+      world = i
+      ground = worlds[i].ground ?? ground
+      refresh()
+      arenaMenu()
+      break
     case 'terrain':
+      world = 0
       ground = i
       refresh()
       break

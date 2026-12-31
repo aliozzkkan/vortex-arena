@@ -1,3 +1,4 @@
+import { worldName, worlds } from './environments.js'
 import { today, bracket, prizeText, rounds, titles, champions } from './career.js'
 import { sets, paints, terrains, setFor } from './rules.js'
 export function synergy(ids) {
@@ -9,7 +10,7 @@ export function careerView(c, player, memory, tab, { icon, preview, esc }) {
   const { rank, round, bot, level } = match
   const quests = today(c)
   const tabs = ['Turnuva', 'Görevler', 'Garaj', 'Geçmiş']
-  const banner = `<div class="champion" style="--medal:${paints[12 + rank]}"><div>${icon('Trophy')}</div><section><small>${c.cups} KUPA · 8 YARIŞMACI</small><h3>${titles[rank]} Ligi</h3><p>${rounds[round]} · ${terrains[match.ground].name} · Sv. ${level}</p></section><img src="${preview.photo(bot)}" alt="${bot.name}"></div>`
+  const banner = `<div class="champion" style="--medal:${paints[12 + rank]}"><div>${icon('Trophy')}</div><section><small>${c.cups} KUPA · 8 YARIŞMACI</small><h3>${titles[rank]} Ligi</h3><p>${rounds[round]} · ${worldName(match.world, terrains[match.ground].name)} · Sv. ${level}</p></section><img src="${preview.photo(bot)}" alt="${bot.name}"></div>`
   const nav = `<div class="career-tabs">${tabs.map((t, i) => `<button data-act="career" data-id="${i}" aria-pressed="${tab === i}">${t}${i === 1 && quests.some((q) => q.progress >= q.goal && !q.taken) ? ' •' : ''}</button>`).join('')}</div>`
   let body
   if (tab === 0) {
@@ -20,7 +21,7 @@ export function careerView(c, player, memory, tab, { icon, preview, esc }) {
       )
       .join('')
     body = `${banner}<div class="tree">${tree}</div>
- <p>Şampiyon <b>${match.boss.name}</b> · ${c.cups < 5 ? prizeText(rank) : 'Usta kupası'}<br>Üç maç kazanarak kupayı al. Yenilirsen çeyrek finale dönersin. Her turdan önce topacını düzenleyebilirsin.</p>
+ <p>${match.world ? worlds[match.world].info + '<br>' : ''}Şampiyon <b>${match.boss.name}</b> · ${c.cups < 5 ? prizeText(rank) : 'Usta kupası'}<br>Üç maç kazanarak kupayı al. Yenilirsen çeyrek finale dönersin. Her turdan önce topacını düzenleyebilirsin.</p>
  <button class="primary" data-act="tournament">${bot.name} ile savaş ${icon('ChevronsRight')}</button>`
   } else if (tab === 1) {
     body = `<p>Her gün yerel saatle gece yarısında yenilenir. Tüm oyun modlarında ilerleyebilirsin.</p>${quests.map((q, i) => `<div class="quest"><div><b>${q.text}</b><small>${q.progress} / ${q.goal}</small><div class="track"><div style="width:${(100 * q.progress) / q.goal}%"></div></div></div><button class="thin" data-act="claim" data-id="${i}" ${q.progress < q.goal || q.taken ? 'disabled' : ''}>${q.taken ? 'Alındı' : (q.progress >= q.goal ? 'Al · ' : '') + q.gp + ' GP'}</button></div>`).join('')}`

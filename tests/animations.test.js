@@ -17,7 +17,7 @@ test('Hazır tasarımların beş katmanı da görünür bir 3B hacme sahip', () 
   }
 })
 
-test('Hücum, Savur ve sekiz halka efekti farklı izler çizer ve kendiliğinden söner', () => {
+test('Hücum, Savur ve on halka efekti farklı izler çizer ve kendiliğinden söner', () => {
   const scene = new Scene()
   const fx = attackFx(scene)
   const [root] = scene.children

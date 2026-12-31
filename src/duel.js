@@ -1,3 +1,4 @@
+import { fieldAt, applyField, metalCount } from './environments.js'
 import { damaged, stress } from './damage.js'
 import { combatState, prepare, tickCombat, dodgeContact, registerHit, comboFactor } from './tactics.js'
 import { botLevel, protectedTop, interceptAngle } from './strategy.js'
@@ -62,6 +63,10 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       ...motionState(),
       guard: s.setBonus === 'reactor' ? Math.max(0, s.guard - 5) : s.guard,
       ...combatState(),
+      metal: metalCount(parts),
+      boost: 0,
+      lift: 0,
+      vertical: 0,
       hp: [100, 100, 100, 100, 100],
       shattered: false,
       fit,
@@ -99,7 +104,16 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
   b.thinkAt = 0
   b.threatAt = null
   b.guardedAt = null
-  const state = { a, b, time: 0, hits: 0, events: [], result: null, launched: false }
+  const state = {
+    a,
+    b,
+    field: fieldAt(options.world, 0, 0),
+    time: 0,
+    hits: 0,
+    events: [],
+    result: null,
+    launched: false,
+  }
   let next = 2.7 + (seed % 7) * 0.43,
     hitCooldown = 0,
     separated = false,
@@ -336,7 +350,11 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     p.recoil = Math.max(0, p.recoil - dt)
     p.stagger = Math.max(0, p.stagger - dt * 2)
     p.slow = Math.max(0, p.slow - dt)
-    const grip = ((ground === 2 && p.setBonus === 'ice' ? 1.2 : 1) * (0.77 + p.fit * 0.0046)) / floor.slide
+    p.boost = Math.max(0, p.boost - dt)
+    const grip =
+      (applyField(p, state.field, dt) *
+        ((ground === 2 && p.setBonus === 'ice' ? 1.2 : 1) * (0.77 + p.fit * 0.0046))) /
+      floor.slide
     if (p.wind || p.evasion || p.retreat || p.feint > 0) {
       const drag = Math.exp(-(p.wind ? 6 : 0.85) * dt)
       p.vx *= drag
@@ -378,7 +396,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       p.z = nz * (R - 0.02)
       if (radial <= 0) return
       // The wall absorbs both radial and tangential speed. Only a follow-up strike can cause a ring-out.
-      const bounce = p.stun > 0 ? 0.22 : 0.4
+      const bounce = p.stun > 0 ? 0.22 : options.world === 6 ? 0.72 : 0.4
+      if (options.world === 6) p.vertical = Math.min(2.8, radial * 0.26)
       const slide = p.stun > 0 ? 0.4 : 0.72
       p.vx = (p.vx - nx * radial) * slide - nx * radial * bounce
       p.vz = (p.vz - nz * radial) * slide - nz * radial * bounce
@@ -537,10 +556,13 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       ba = attack(b, a)
     function receive(q, atk, dir) {
       const kick =
-        ((q.setBonus === 'titan' ? 0.82 : 1) * (impulse * atk.recoil + (contact ? atk.push : 0))) / q.mass
+        ((options.world === 6 ? 1.21 : 1) *
+          ((q.setBonus === 'titan' ? 0.82 : 1) * (impulse * atk.recoil + (contact ? atk.push : 0)))) /
+        q.mass
       q.vx += dir * nx * kick
       q.vz += dir * nz * kick
       if (!contact) return
+      if (options.world === 6 && kick > 5) q.vertical = Math.min(3, kick * 0.24)
       q.grace = 0.45
       q.wind = q.feint = q.retreat = 0
       q.combo = null
@@ -648,9 +670,18 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
   state.step = (dt, controls, rivalControls = null) => {
     if (!state.launched || state.result) return
     state.time += dt
+    state.field = fieldAt(options.world, state.time, state.hits)
     hitCooldown -= dt
     if (!options.pvp) {
       decide(state, seed)
+      if (
+        b.level >= 3 &&
+        state.field?.hot &&
+        state.field.lava.some((h) => Math.hypot(h.x - b.x, h.z - b.z) < 1.8)
+      ) {
+        b.plan = Math.hypot(b.x, b.z) < 2 ? 'left' : 'center'
+        b.planUntil = state.time + 0.46
+      }
       botTurn()
     }
     move(a, b, dt, controls)
