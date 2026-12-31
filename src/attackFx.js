@@ -43,7 +43,12 @@ export function attackFx(scene) {
   reset()
   function cast(event) {
     style = event.slot === 'special' ? event.s.index : event.move.id
-    tint.set(ringHues[style] ?? (style === 'rush' ? 0xff8639 : 0xffd276))
+    if (style === 'feint') style = 'rush'
+    tint.set(
+      { combo: 0xffc836, dodge: 0x4fffee, breaker: 0xff3648 }[style] ??
+        ringHues[style] ??
+        (style === 'rush' ? 0xff8639 : 0xffd276),
+    )
     count =
       style === 4
         ? 6
@@ -77,7 +82,7 @@ export function attackFx(scene) {
     if (age >= duration) return reset()
     const t = age / duration
     age += dt
-    if (p.chasing || style === 2) {
+    if (p.chasing || style === 2 || style === 'breaker' || style === 'dodge' || style === 'combo') {
       x = p.x
       z = p.z
       if (p.chasing) angle = Math.atan2(p.vz, p.vx)
@@ -98,6 +103,21 @@ export function attackFx(scene) {
           y = 0.6,
           width = 0.26
         switch (style) {
+          case 'combo':
+            r = 0.87 + t * 1.6
+            theta = phase + u * 3.1 + 7 * t
+            y = 0.18 + u * 1.22
+            break
+          case 'breaker':
+            r = 0.88 + t * 0.56
+            theta = side * (u * 3.14 + t * 4)
+            y = 0.35 + 0.96 * v
+            break
+          case 'dodge':
+            r = 1 + u * 2
+            theta = Math.PI + side * (0.2 + 0.65 * u)
+            y = 0.18 + 0.45 * u
+            break
           case 'rush': // swept wings
             theta = side * (0.19 + u * 2.7 + t * 0.68)
             r = 1.08 + u * u * 1.64 + t * 0.38

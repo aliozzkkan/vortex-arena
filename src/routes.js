@@ -26,7 +26,14 @@ export function paintRoutes(route) {
 }
 function status(p, q) {
   if (p.stun > 0) return 'Sersem · ' + (Math.ceil(p.stun * 10) / 10).toFixed(1).replace('.', ',') + ' sn'
-  if (p.intent) return p.set[p.intent.slot].name + ' geliyor!'
+  if (p.wind) return 'Kırıcı · ' + p.wind.toFixed(1).replace('.', ',') + ' sn'
+  if (p.evasion) return 'Kaçış'
+  if (p.feint > 0) return 'Hücum'
+  if (p.fury) return 'Üçlü seri · +%20'
+  if (p.haste) return 'Kusursuz kaçış'
+  if (p.riposte) return 'İntikam hazır'
+  if (p.dwell >= 5) return 'Yıldız hazır'
+  if (p.intent) return p.set[p.intent.slot === 'feint' ? 'attack' : p.intent.slot].name + ' geliyor!'
   if (p.disrupted) return 'Kasırga · ' + p.disrupted.toFixed(1).replace('.', ',') + ' sn'
   if (p.slow) return 'Kilitlendi'
   if (p.wallDrag > 0.1) return 'Duvardan sekti'

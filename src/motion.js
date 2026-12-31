@@ -44,7 +44,12 @@ export function motionState() {
   }
 }
 export function speedFactor(p) {
-  return (1 + Math.max(p.centerBoost, p.orbitBoost)) * (1 - (0.25 * p.braking) / 1.2) * (1 - 0.2 * p.wallDrag)
+  return (
+    (p.haste > 0 ? 1.2 : 1) *
+    (1 + Math.max(p.centerBoost, p.orbitBoost)) *
+    (1 - (0.25 * p.braking) / 1.2) *
+    (1 - 0.2 * p.wallDrag)
+  )
 }
 export function inside(p) {
   return !p.out && Math.hypot(p.x, p.z) <= zone.radius
@@ -107,6 +112,18 @@ function maneuver(p, dt, direct, command, events) {
 export function decide(state, seed) {
   const { a, b, time } = state
   if (time < 0.65 || b.stun > 0) return
+  if (
+    b.read &&
+    (b.read === 'right' || b.read === 'left') &&
+    a.route === b.read &&
+    a.lap > 0.04 &&
+    !a.active &&
+    !b.stationed
+  ) {
+    b.plan = 'intercept'
+    b.planUntil = time + 0.22
+    return
+  }
   const tactic = tacticalRoute(a, b, time)
   if (tactic) {
     b.plan = tactic

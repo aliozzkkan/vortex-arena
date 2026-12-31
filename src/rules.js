@@ -1,3 +1,4 @@
+import { tricks } from './tactics.js'
 export const types = ['Saldırı Halkası', 'Ağırlık Diski', 'Zırh', 'Çekirdek', 'Uç']
 export const stats = ['Vuruş', 'Hız', 'Savunma', 'Verim', 'Denge']
 export const choices = [
@@ -162,6 +163,7 @@ export function skillSet(ring, loadout = {}) {
     attack: moves.attack[loadout.attack] ?? moves.attack[0],
     defense: moves.defense[loadout.defense] ?? moves.defense[0],
     special: { ...special, id: 'ring', icon: skillIcons[ring] },
+    ...tricks,
   }
 }
 export const paints = [

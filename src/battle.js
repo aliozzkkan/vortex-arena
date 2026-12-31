@@ -1,4 +1,5 @@
-import { botLevel } from './strategy.js'
+import { comboGuide } from './tactics.js'
+import { botLevel, minds, adapt } from './strategy.js'
 import { cameraInput } from './camera.js'
 import { newDuel, canCast, castDelay, exposed } from './duel.js'
 import { getStage } from './arena.js'
@@ -6,8 +7,12 @@ import { choices, types, opponentFor, terrains, build, paints, palette, chargeRu
 import { sound, impact, updateSpin, stopSpin, toggleSound, isMuted } from './audio.js'
 import './fight.css'
 import { routeKeys, routeButtons, paintRoutes, showMotion, tactics } from './routes.js'
-const shortcuts = { attack: 'Q', defense: 'E', special: 'Boşluk' }
+const shortcuts = { attack: 'Q', defense: 'E', special: 'Boşluk', feint: 'B', breaker: 'V', dodge: 'Shift' }
 const slots = {
+  KeyB: 'feint',
+  KeyV: 'breaker',
+  ShiftLeft: 'dodge',
+  ShiftRight: 'dodge',
   KeyQ: 'attack',
   KeyE: 'defense',
   Space: 'special',
@@ -27,6 +32,7 @@ export function battleScreen({
   difficulty = 0,
   profile,
   reward,
+  memory,
   modify,
 }) {
   const stage = getStage(),
@@ -109,7 +115,7 @@ export function battleScreen({
     round()
   }
   function round() {
-    bot = opponentFor(botId, id, palette(player)[0])
+    bot = adapt(opponentFor(botId, id, palette(player)[0]), memory, botLevel(profile.wins, difficulty))
     slowdown = 0
     earned = 0
     // One part change for the CPU on entering the ice arena.
@@ -121,6 +127,7 @@ export function battleScreen({
       profile.levels,
       [player.loadout, bot.loadout],
       botLevel(profile.wins, difficulty),
+      { read: bot.style, personality: minds[botId] },
     )
     stage.setup($('#field'), id, [player, bot])
     const head = (d, p, i) =>
@@ -141,7 +148,7 @@ export function battleScreen({
     hold = null
     remaining = 0
     stamp = 0
-    show('')
+    show(bot.note ? bot.name + ' · ' + bot.note : '', 2.6)
     readyState = `${routeButtons(icon)}<div class="foot playpanel"><div><small>${roundName()}</small><strong><span class="fixed-text">Yön seçmek için arenaya dokun</span><span class="free-text">Kamerayı sürükle, sonra fırlat</span></strong></div>${btn('launch', `Fırlat ${icon('ChevronsRight')}`, 'primary')}</div>`
     panel.innerHTML = readyState
     stage.draw(duel, 0)
@@ -233,7 +240,7 @@ export function battleScreen({
     keys.clear()
     hold = null
     if (guide) {
-      panel.innerHTML = `<div class="veil"><div class="result guide">${tactics}${btn('resume', 'Devam et ' + icon('Play'), 'primary')}</div></div>`
+      panel.innerHTML = `<div class="veil"><div class="result guide">${comboGuide}${tactics}${btn('resume', 'Devam et ' + icon('Play'), 'primary')}</div></div>`
       return
     }
     panel.innerHTML = `<div class="veil"><div class="result"><h2>Maç duraklatıldı</h2><p>Çarpışma +20, duvardan sekme +5 enerji verir.</p><div class="pause-skills">${Object.entries(
@@ -320,6 +327,20 @@ export function battleScreen({
     round()
   }
   function event(ev) {
+    const self = ev.s === duel.a
+    if (ev.kind === 'release') {
+      stage.cast(ev)
+      sound('attack')
+      return
+    }
+    if (ev.kind === 'combo' || ev.kind === 'breakGuard' || ev.kind === 'avoid') {
+      const name =
+        ev.label ?? (ev.kind === 'breakGuard' ? 'Kalkan kırıldı' : ev.perfect ? 'Kusursuz kaçış' : 'Kaçış')
+      show((self ? 'Sen' : bot.name) + ' · ' + name, 1)
+      stage.cast({ ...ev, move: { id: 'combo' }, slot: 'combo', x: ev.s.x, z: ev.s.z, angle: 0 })
+      sound('lap')
+      return
+    }
     if (ev.kind === 'interrupt') {
       if (ev.cyclone) show('Kasırga · 1,8 sn hız bonusu yok', 0.86)
       else if (ev.s === duel.a) show('Turun bozuldu', 0.86)
@@ -351,7 +372,7 @@ export function battleScreen({
     } else if (ev.kind === 'ability') {
       show((ev.s === duel.a ? player.name : bot.name) + '  ·  ' + ev.move.name, 1)
       stage.cast(ev)
-      sound(ev.slot)
+      sound({ feint: 'attack', breaker: 'warning', dodge: 'brake' }[ev.slot] ?? ev.slot)
     } else {
       if (ev.added && (ev.kind === 'hit' || ev.s === duel.a)) {
         const tag = $('#charge-gain')
@@ -384,7 +405,7 @@ export function battleScreen({
           ev.parried === duel.b ? 'Savunma başarılı · Rakip sersemledi' : 'Savunmaya çarptın · Sersemledin',
           0.95,
         )
-      } else if (ev.sling) show('Sapan vuruşu', 0.75)
+      } else if (ev.sling && !duel.events.some((e) => e.kind === 'combo')) show('Sapan vuruşu', 0.75)
       if (ev.parried) slowdown = 0.28
       else if (ev.special || ev.sling) slowdown = Math.max(slowdown, 0.17)
       stage.burst(ev)
@@ -464,6 +485,9 @@ export function battleScreen({
         break
       case 'attack':
       case 'defense':
+      case 'feint':
+      case 'dodge':
+      case 'breaker':
       case 'special':
         cast(b.dataset.do)
         break

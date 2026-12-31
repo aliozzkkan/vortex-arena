@@ -1,6 +1,6 @@
 {
   "name": "vortex",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "VORTEX – Beş katmanlı WebGL topaç düellosu",
   "scripts": {
     "test": "node --test tests/*.test.js",

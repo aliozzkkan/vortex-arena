@@ -1,0 +1,131 @@
+/* Tactical controls remain reachable with either hand. */
+.feint {
+  --tone: #f6c773;
+}
+.dodge {
+  --tone: #57edbd;
+}
+.breaker {
+  --tone: #ff737f;
+}
+.actions {
+  row-gap: 6px;
+}
+.action:is(.feint, .dodge, .breaker) {
+  height: 40px;
+  gap: 8px;
+  flex-direction: row;
+  justify-content: center;
+}
+.action:is(.feint, .dodge, .breaker) > svg {
+  width: 18px;
+  height: 18px;
+}
+.action:is(.feint, .dodge, .breaker) span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.action:is(.feint, .dodge, .breaker) b {
+  font-size: 17px;
+}
+.action:is(.feint, .dodge, .breaker) small {
+  margin: 0;
+}
+.action:is(.feint, .dodge, .breaker) i:not(:empty) {
+  position: absolute;
+  inset: 0;
+  background: #141924ee;
+  color: white;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+#battle {
+  --deck-height: 142px;
+}
+#battle-info {
+  max-width: 94%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+dialog summary {
+  cursor: pointer;
+  color: #ffc678;
+  font: 600 17px var(--cond);
+  margin: 15px 0;
+}
+@media (max-width: 800px) {
+  #battle {
+    --deck-height: 138px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .action:is(.feint, .dodge, .breaker) {
+    padding: 0 3px;
+    gap: 3px;
+  }
+  .action:is(.feint, .dodge, .breaker) b {
+    font-size: 15px;
+  }
+  .action:is(.feint, .dodge, .breaker) span {
+    gap: 4px;
+  }
+}
+@media (max-width: 520px) {
+  #battle {
+    --deck-height: 147px;
+    --deck-edge: max(12px, env(safe-area-inset-bottom));
+  }
+  .actions .action {
+    height: 68px;
+  }
+  .action:is(.feint, .dodge, .breaker) {
+    height: 39px;
+  }
+  .action:is(.feint, .dodge, .breaker) > svg {
+    width: 15px;
+  }
+}
+@media (max-height: 700px) {
+  #battle {
+    --deck-height: 122px;
+  }
+  .actions .action {
+    height: 54px;
+  }
+  .action:is(.feint, .dodge, .breaker) {
+    height: 35px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #battle {
+    --deck-height: 68px;
+  }
+  .deck {
+    width: 96%;
+  }
+  .actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .action:is(.feint, .dodge, .breaker),
+  .actions .action {
+    height: 39px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .action:is(.feint, .dodge, .breaker) span {
+    display: block;
+  }
+  .actions .action b {
+    font-size: 14px;
+  }
+  .actions .action > svg {
+    display: none;
+  }
+  .actions .action small {
+    margin-top: 0;
+  }
+}

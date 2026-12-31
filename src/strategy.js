@@ -43,3 +43,50 @@ export function interceptAngle(p, q, gap, flight) {
     s = Math.sin(omega * t)
   return Math.atan2(q.z * c + q.x * s - p.z, q.x * c - q.z * s - p.x)
 }
+
+// Recency-weighted observations from completed duels, stored only on this device.
+export const minds = ['Sabırlı', 'Atak', 'Fırsatçı', 'Atak', 'Savunmacı', 'Fırsatçı']
+export function learn(old = {}, duel) {
+  const h = duel.a.habits
+  const rates = {
+    center: h.center / duel.time,
+    left: h.left / duel.time,
+    right: h.right / duel.time,
+    shield: h.shield / Math.max(1, h.casts),
+    rush: h.rush / Math.max(1, h.casts),
+    bluff: h.bluff / Math.max(1, h.casts),
+  }
+  for (const key of Object.keys(rates))
+    rates[key] = Math.min(1, old.games ? 0.55 * (old[key] || 0) + 0.45 * rates[key] : rates[key])
+  return { ...rates, games: (old.games || 0) + 1 }
+}
+export function readStyle(memory = {}) {
+  if (memory.shield > 0.55) return 'shield'
+  if (memory.center > 0.45) return 'center'
+  if (memory.left > 0.42) return 'left'
+  if (memory.right > 0.42) return 'right'
+  if (memory.rush > 0.6) return 'rush'
+  return null
+}
+export function adapt(bot, memory, level) {
+  const style = level >= 2 && memory?.games ? readStyle(memory) : null
+  const ids = bot.ids.slice()
+  let note = ''
+  if (style === 'center') {
+    ids[0] = 7
+    note = 'Merkeze karşı Koçbaşı'
+  }
+  if (style === 'shield') {
+    ids[1] = 1
+    note = 'Kalkana karşı aldatma'
+  }
+  if (style === 'left' || style === 'right') {
+    ids[1] = 4
+    note = (style === 'left' ? 'Sol' : 'Sağ') + ' tura karşı ön kesme'
+  }
+  if (style === 'rush') {
+    ids[2] = 0
+    note = 'Hücuma karşı silikon zırh'
+  }
+  return { ...bot, ids, note, style }
+}

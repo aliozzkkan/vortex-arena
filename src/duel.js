@@ -1,3 +1,4 @@
+import { combatState, prepare, tickCombat, dodgeContact, registerHit, comboFactor } from './tactics.js'
 import { botLevel, protectedTop, interceptAngle } from './strategy.js'
 import {
   build,
@@ -47,7 +48,7 @@ export const spinRate = (p) =>
   baseSpin(p.speed, p.energy) *
   (p.active === 'ring' ? 1.27 : p.chasing ? 1.12 : 1) *
   (p.slow > 0 ? 0.57 : 1)
-export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = [], level = 1) {
+export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = [], level = 1, options = {}) {
   const floor = terrains[ground]
   function spawn(parts, sign) {
     const s = build(parts, sign === 1 ? levels : {}),
@@ -55,6 +56,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     return {
       ...s,
       ...motionState(),
+      ...combatState(),
       fit,
       x: -3.15 * sign,
       z: 1.9 * sign,
@@ -85,6 +87,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
   const a = spawn(ids, 1),
     b = spawn(enemy, -1)
   b.level = botLevel(0, level)
+  b.read = options.read
+  b.personality = options.personality
   b.thinkAt = 0
   b.threatAt = null
   b.guardedAt = null
@@ -106,12 +110,13 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     self.vx = ((target.x - self.x) / d) * speed
     self.vz = ((target.z - self.z) / d) * speed
   }
-  state.launch = (x = 0, z = 0) => {
+  state.launch = (x = 0, z = 0, target) => {
     if (state.launched) return
     state.launched = true
     a.grace = b.grace = 0.32
     aim(a, { x, z }, 8 + a.speed * 0.042)
-    aim(b, { x: -0.7, z: -1.2 }, 7.6 + b.speed * 0.034)
+    if (options.pvp) aim(b, target ?? { x: 0, z: 0 }, 8 + b.speed * 0.042)
+    else aim(b, { x: -0.7, z: -1.2 }, 7.6 + b.speed * 0.034)
   }
   function use(s, target, slot) {
     if (!state.launched || state.result || !canCast(s, slot)) return false
@@ -124,7 +129,17 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     s.chasing = slot === 'attack' || (ring && !counter)
     s.cooldown = s.attackWait = s.recovery = ring ? 3 : 2
     s.parryReady = slot === 'defense'
+    s.avoided = false
+    prepare(s, target, slot)
     s.buff = s.active === 'shield' ? shieldRules.duration : counter ? 3 : s.chasing ? 1.45 : 2
+    if (slot === 'dodge' || slot === 'feint') {
+      s.buff = slot === 'dodge' ? 0.32 : 0.62
+      s.attackWait = s.cooldown = s.recovery = slot === 'dodge' ? 0.68 : 0.82
+    }
+    if (slot === 'breaker') {
+      s.buff = 2.25
+      s.cooldown = s.attackWait = s.recovery = 3
+    }
     s.recoil = 0
     s.lastInput = null
     s.grace = 0.45
@@ -145,37 +160,55 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     return true
   }
   state.use = (slot = 'special') => use(a, b, slot)
+  if (options.pvp) state.useRival = (slot) => use(b, a, slot)
   function botTurn() {
     if (b.stun > 0) return
     const d = Math.hypot(b.x - a.x, b.z - a.z)
     const smart = b.level >= 4
     const expert = b.level === 5
-    const opening = expert && a.stun > 0
+    const opening = (expert || (b.personality === 'Fırsatçı' && b.level >= 2)) && a.stun > 0
+    const pattern = b.read === 'shield' || (a.habits.shield >= 2 && a.habits.shield >= a.habits.casts * 0.5)
+    const seesAttack = a.chasing || (a.feint > 0 && a.habits.bluff <= 2)
     if (smart) {
-      b.threatAt = a.chasing ? (b.threatAt ?? state.time) : null
-      const react = expert ? 0.16 : 0.26
+      b.threatAt = seesAttack ? (b.threatAt ?? state.time) : null
+      const react = (expert ? 0.16 : 0.26) - (b.personality === 'Savunmacı' ? 0.05 : 0)
       if (
         b.threatAt !== null &&
         state.time - b.threatAt >= react &&
         d < (expert ? 4.7 : 5.6) &&
-        canCast(b, 'defense')
+        (canCast(b, 'defense') || canCast(b, 'dodge'))
       ) {
         b.intent = null
-        use(b, a, 'defense')
+        use(
+          b,
+          a,
+          a.active === 'breaker' || !canCast(b, 'defense') || (b.personality === 'Atak' && b.casts % 3 === 1)
+            ? 'dodge'
+            : 'defense',
+        )
         next = state.time + 2
         return
       }
       b.guardedAt = protectedTop(a) ? (b.guardedAt ?? state.time) : null
       if (b.guardedAt !== null && state.time - b.guardedAt >= react) {
         b.intent = null
+        if (a.buff > 1.25 && d > 2.75 && canCast(b, 'breaker')) use(b, a, 'breaker')
         return
       }
+    }
+    if (b.level >= 2 && !smart && a.feint > 0 && a.feint < 0.12 && d < 5 && canCast(b, 'defense')) {
+      b.intent = null
+      use(b, a, 'defense')
+      next = state.time + 2
+      return
     }
     if (b.intent) {
       if (state.time >= b.intent.at) {
         use(b, a, b.intent.slot)
         b.intent = null
         next = state.time + [0, 5, 3.5, 3, 2.65, 2][b.level] + ((seed + b.casts) % 5) * (expert ? 0.08 : 0.45)
+        if (b.personality === 'Atak') next -= 0.38
+        if (b.personality === 'Sabırlı') next += 0.35
       }
       return
     }
@@ -185,6 +218,21 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       b.charge < chargeRules.hit
     )
       return
+    if (
+      b.level >= 2 &&
+      pattern &&
+      a.charge >= a.set.defense.cost &&
+      d < 5.8 &&
+      d > 2.1 &&
+      !opening &&
+      !a.chasing &&
+      canCast(b, 'feint') &&
+      b.habits.bluff < 1 + Math.floor(state.time / 12)
+    ) {
+      b.intent = { slot: 'feint', at: state.time + 0.72 }
+      state.events.push({ kind: 'warning', s: b, move: b.set.attack })
+      return
+    }
     if (isOrbit(b.plan) && b.sling === 0 && !a.chasing && !opening) return
     if (
       b.level >= 3 &&
@@ -198,6 +246,23 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     const danger = Math.hypot(b.x, b.z) > 4.4 || b.slow > 0
     const tactic = (b.casts + seed) % 4
     if (smart && a.chasing) return
+    if (b.level >= 2 && a.active === 'shield' && a.buff > 1.4 && canCast(b, 'breaker') && d > 2.85) {
+      use(b, a, 'breaker')
+      next = state.time + 3
+      return
+    }
+    if (
+      b.level >= 2 &&
+      a.habits.rush >= 2 &&
+      !a.charge &&
+      d < 4.6 &&
+      canCast(b, 'special') &&
+      b.index !== 2
+    ) {
+      b.intent = { slot: 'special', at: state.time + 0.72 }
+      state.events.push({ kind: 'warning', s: b, move: b.set.special })
+      return
+    }
     const closing = ((a.x - b.x) * (b.vx - a.vx) + (a.z - b.z) * (b.vz - a.vz)) / Math.max(0.001, d)
     const incomingSling =
       b.level >= 3 &&
@@ -207,6 +272,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       !opening &&
       canCast(b, 'defense')
     const defend =
+      (b.personality === 'Savunmacı' && !opening && closing > 3 && d < 3.8) ||
       incomingSling ||
       (smart
         ? danger && !opening
@@ -247,6 +313,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
   function move(p, q, dt, controls) {
     const d = Math.hypot(p.x, p.z) || 0.0001
     const ratio = p.energy * 0.01
+    tickCombat(p, q, dt, state.events, aim)
     p.cooldown = p.cooldown > dt + 1e-9 ? p.cooldown - dt : 0
     p.attackWait = p.attackWait > dt + 1e-9 ? p.attackWait - dt : 0
     p.wallTimer = Math.max(0, p.wallTimer - dt)
@@ -255,6 +322,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     if (p.buff === 0) {
       p.parryReady = false
       p.active = null
+      p.combo = null
       p.chasing = false
     }
     p.stun = p.stun > dt + 1e-9 ? p.stun - dt : 0
@@ -262,7 +330,11 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     p.stagger = Math.max(0, p.stagger - dt * 2)
     p.slow = Math.max(0, p.slow - dt)
     const grip = (0.77 + p.fit * 0.0046) / floor.slide
-    if (p.stun > 0) {
+    if (p.wind || p.evasion || p.retreat || p.feint > 0) {
+      const drag = Math.exp(-(p.wind ? 6 : 0.85) * dt)
+      p.vx *= drag
+      p.vz *= drag
+    } else if (p.stun > 0) {
       // A parried top coasts without input until it recovers.
       const drag = Math.exp(-1.9 * grip * dt)
       p.vx *= drag
@@ -364,6 +436,11 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       separated = true
       return
     }
+    if (a.evasion || b.evasion) {
+      dodgeContact(a, b, state.events)
+      dodgeContact(b, a, state.events)
+      return
+    }
     // Only a distinct impact may use a newly raised shield or an immediate counterattack.
     const contact =
       hitCooldown <= 0 ||
@@ -383,6 +460,20 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     const relative = towardA + towardB
     if (relative <= 0) return
     const impulse = (relative * 1.69) / (1 / a.mass + 1 / b.mass)
+    if (contact) {
+      for (const [p, q] of [
+        [a, b],
+        [b, a],
+      ]) {
+        if (p.active === 'breaker' && p.chasing && (q.active === 'shield' || q.active === 'anchor')) {
+          q.active = null
+          q.parryReady = false
+          q.buff = 0
+          p.barriers++
+          state.events.push({ kind: 'breakGuard', s: p })
+        }
+      }
+    }
     const attack = (p, q) => {
       const counter = q.active === 'ring' && q.index === 2
       const shield = q.active === 'shield',
@@ -391,6 +482,10 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       const strength = (0.6 * p.hit + 0.4 * p.speed) * (0.7 + p.fit * 0.005) * (0.6 + p.energy * 0.004)
       const pow =
         strength *
+        (p.fury > 0 ? 1.2 : 1) *
+        comboFactor(p) *
+        (p.active === 'breaker' && p.chasing ? 2.25 : 1) *
+        (p.wind ? 0.5 : 1) *
         (1 + (speedFactor(p) - 1) * 0.68) *
         (counter ? (p.buff > 0 ? 0.42 : 0.7) : 1) *
         clamp(0.48 + relative * 0.055, 0.55, 1.42)
@@ -405,7 +500,14 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       const impact = pow * 0.034 * (1.5 - q.guard / 100) * attackScale * (p.sling > 0 ? 1.25 : 1)
       const absorbed = shield ? impact * shieldRules.reflect : 0
       const push =
-        pow * 0.064 * (1.5 - q.bal / 100) * floor.slide * pushScale * (p.sling > 0 ? 1.5 : 1) * absorb
+        pow *
+        (p.combo === 'Yan darbe' ? 1.5 : 1) *
+        0.064 *
+        (1.5 - q.bal / 100) *
+        floor.slide *
+        pushScale *
+        (p.sling > 0 ? 1.5 : 1) *
+        absorb
       return {
         damage: spinCost(impact - absorbed),
         absorbed: spinCost(absorbed),
@@ -423,6 +525,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       q.vz += dir * nz * kick
       if (!contact) return
       q.grace = 0.45
+      q.wind = q.feint = q.retreat = 0
+      q.combo = null
       if (q.sling > 0) {
         q.launches++
         q.sling = 0
@@ -474,6 +578,14 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
     }
     specialHit(a, b, ab, towardB)
     specialHit(b, a, ba, towardA)
+    if (contact) {
+      registerHit(a, b, towardB > relative * 0.25 || a.chasing, state.events, guarding(b))
+      registerHit(b, a, towardA > relative * 0.25 || b.chasing, state.events, guarding(a))
+      if (parried && shield) {
+        shield.riposte = 1.5
+        shield.parries++
+      }
+    }
     receive(a, ba, -1)
     receive(b, ab, 1)
     if (contact) {
@@ -507,14 +619,17 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       })
     }
   }
-  state.step = (dt, controls) => {
+  state.step = (dt, controls, rivalControls = null) => {
     if (!state.launched || state.result) return
     state.time += dt
     hitCooldown -= dt
-    decide(state, seed)
-    botTurn()
+    if (!options.pvp) {
+      decide(state, seed)
+      botTurn()
+    }
     move(a, b, dt, controls)
-    move(b, a, dt, null)
+    move(b, a, dt, rivalControls)
+    if (['center', 'left', 'right'].includes(a.route)) a.habits[a.route] += dt
     strike()
     track(a, b, dt, state.events)
     track(b, a, dt, state.events)

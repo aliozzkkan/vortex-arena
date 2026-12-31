@@ -70,9 +70,11 @@ import {
 import { makePreview } from './preview.js'
 import { sound, toggleSound, isMuted } from './audio.js'
 import { battleScreen } from './battle.js'
-import { botLevel, strategies } from './strategy.js'
+import { comboGuide } from './tactics.js'
+import { botLevel, strategies, learn, adapt, minds } from './strategy.js'
 import { launchRPM } from './duel.js'
 import './league.css'
+import './evolution.css'
 const icons = {
   Wrench,
   Boxes,
@@ -156,6 +158,7 @@ let separated = false,
   toastTimer
 const dialog = $('#dialog')
 const profile = newProfile(load('progress', {}))
+const memory = load('memory', {})
 let difficulty = load('difficulty', 0)
 if (!Number.isInteger(difficulty) || difficulty < 0 || difficulty > strategies.length) difficulty = 0
 let botId = load('bot', 0)
@@ -166,7 +169,11 @@ function commitProfile() {
 }
 function reward(duel) {
   const earned = award(profile, duel)
-  if (earned) commitProfile()
+  if (earned) {
+    Object.assign(memory, learn(memory, duel))
+    persist('memory', memory)
+    commitProfile()
+  }
   return earned
 }
 const describe = (ids) => build(ids, profile.levels)
@@ -211,7 +218,11 @@ function update(d = current) {
     set = skillSet(s.index, d.loadout)
   preview.update(d)
   $('#name').textContent = d.name
-  const opponent = opponentFor(botId, ground, palette(d)[0])
+  const opponent = adapt(
+    opponentFor(botId, ground, palette(d)[0]),
+    memory,
+    botLevel(profile.wins, difficulty),
+  )
   $('#matchup').innerHTML =
     `${icon('Gauge')} <span>Sen <b>${launchRPM(s.speed)}</b></span><i>VS</i><span>${opponent.name} <b>${launchRPM(build(opponent.ids).speed)}</b></span> dev/dk ${icon('ChevronRight')}`
   $('#funds').textContent = num(profile.points) + ' GP'
@@ -374,6 +385,7 @@ function configureSkills() {
  ${pair('attack', 'Saldırı', 'Q')}${pair('defense', 'Savunma', 'E')}
  <h3>Özel · ${choices[0][current.ids[0]][0]}<kbd>Boşluk</kbd></h3>
  <div class="ability-card special"><div>${icon(set.special.icon)}<b>${set.special.name}</b><em>${icon('Zap')}${set.special.cost}</em></div><span>${set.special.desc} ${set.special.hint}</span></div>
+ <details><summary>Kaçınma, aldatma ve kombolar</summary>${comboGuide}</details>
  <p class="tip">Özel yetenek saldırı halkasına bağlıdır. Normal bekleme süresi 2 sn, özel yetenekte 3 sn. Kalkan gelen saldırıyı yansıtırsa bekleme biter.</p>
  <button class="primary" data-act="close">Tamam ${icon('Check')}</button>`,
     'skills-modal',
@@ -382,13 +394,14 @@ function configureSkills() {
 }
 function arenaMenu() {
   const level = botLevel(profile.wins, difficulty)
+  const rivals = bots.map((b, i) => adapt(opponentFor(i, ground, palette(current)[0]), memory, level))
   const levels = ['Oto', ...strategies.map((_, i) => i + 1)]
   modal(
     'Arena',
-    `<p>Rakibini seç</p><div class="bots">${bots.map((bot, i) => `<button data-act="bot" data-id="${i}" aria-pressed="${i === botId}"><img alt="" src="${preview.photo(bot)}"><b>${bot.name}</b><small>${build(bot.ids).skill.name}</small></button>`).join('')}</div>
+    `<p>Rakibini seç</p><div class="bots">${rivals.map((bot, i) => `<button data-act="bot" data-id="${i}" aria-pressed="${i === botId}"><img alt="" src="${preview.photo(bot)}"><b>${bot.name}</b><small>${build(bot.ids).skill.name}</small></button>`).join('')}</div>
   <div class="difficulty-heading">Bot seviyesi <span>${difficulty ? 'Sabit' : 'Her 3 galibiyette bir seviye'} · Sv. ${level}</span></div>
   <div class="difficulty">${levels.map((label, i) => `<button data-act="difficulty" data-id="${i}" aria-pressed="${difficulty === i}">${label}</button>`).join('')}</div>
-  <p class="strategy">${strategies[level - 1]}</p>
+  <p class="strategy">${minds[botId]} · ${strategies[level - 1]} ${rivals[botId].note}</p>
   <button class="mode" data-act="play">${icon('Swords')}<span><b>Hızlı maç</b>${terrains[ground].name} zemininde tek düello.</span>${icon('ChevronRight')}</button>
   <button class="mode" data-act="series">${icon('Layers')}<span><b>Üçlü seri</b>Toprak, cam ve buzda üç tur. Bir parça değiştirebilirsin.</span>${icon('ChevronRight')}</button>`,
     'arena-menu',
@@ -459,6 +472,7 @@ function start(series = false) {
     player: structuredClone(current),
     botId,
     difficulty,
+    memory,
     profile,
     reward,
     modify: wallet,
