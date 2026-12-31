@@ -2,11 +2,17 @@
 
 **[Tarayıcıda oyna](https://aliozzkkan.github.io/vortex-arena/)** · WebGL 2 destekli bir tarayıcıda aç, **Savaşa Başla** ve ardından **Fırlat** düğmesine bas.
 
-**v1.1** · Türkçe bir WebGL 2 topaç oyunu. On halka ve diğer dört katmanda yedişer parçayla 24.010 farklı kombinasyon kurabilirsin. Başlangıçta 12 tasarım, 12 boya ve 33 parça kullanılabilir. Kariyerdeki beş kupayla beş nadir parçayı ve beş özel boyayı aç.
+**v1.1.1** · Türkçe bir WebGL 2 topaç oyunu. On halka ve diğer dört katmanda yedişer parçayla 24.010 farklı kombinasyon kurabilirsin. Başlangıçta 12 tasarım, 12 boya ve 33 parça kullanılabilir. Kariyerdeki beş kupayla beş nadir parçayı ve beş özel boyayı aç.
 
 GitHub Pages sürümü tek oyunculudur. İki kişilik oyun için [yerel WebSocket sunucusu ve istemci modülü](docs/multiplayer.md) geliştirme aşamasındadır.
 
 ![Kuzgun topacının beş katmanı, özellikleri ve zemin uyumu](docs/atolye.jpg)
+
+## v1.1.1 güncellemesi
+
+Atölyede katmanlar sırayla açılır ve seçtiğin parça hafifçe dönerek yerine oturur. Maçta topaçlar virajlara yatar, darbelerden sonra yalpalar. Kalkanla karşıladığın vuruşların kıvılcımları rakibe doğru döner. Sesler zemine, darbeye ve özel hamleye göre değişir. Yarı hızlı tekrarda parçaların yere değdiği anları da duyabilirsin.
+
+Sisteminin azaltılmış hareket ayarı atölye geçişlerini, kamera sarsıntısını ve bazı arayüz animasyonlarını kapatır. Serbest kamerada bakış açısını ve yakınlığı kendin yönetirsin.
 
 ## Hızlı başlangıç
 

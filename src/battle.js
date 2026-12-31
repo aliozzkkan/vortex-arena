@@ -1,5 +1,5 @@
 import { worldName, worlds } from './environments.js'
-import { recorder } from './replay.js'
+import { recorder, replayPose } from './replay.js'
 import { damageInfo } from './damage.js'
 import { comboGuide } from './tactics.js'
 import { botLevel, minds, adapt } from './strategy.js'
@@ -42,6 +42,7 @@ export function battleScreen({
   memory,
   modify,
 }) {
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)')
   const stage = getStage(),
     view = stage.view,
     root = $('#battle'),
@@ -144,7 +145,7 @@ export function battleScreen({
     )
     stage.setup($('#field'), id, [player, bot])
     const head = (d, p, i) =>
-      `<div class="fighter" style="--fighter:${paints[palette(d)[0]]}"><div><b>${esc(d.name)}</b><strong id="e${i}">100</strong></div><div class="power"><div id="p${i}"></div></div><div class="readout">
+      `<div class="fighter" style="--fighter:${paints[palette(d)[0]]}"><div><b>${esc(d.name)}</b><strong id="e${i}">100</strong></div><div class="power"><div class="loss" id="loss${i}"></div><div id="p${i}"></div></div><div class="readout">
       <span class="tach"><span id="rpm${i}">${p.rpm}</span> dev/dk</span>
       <small title="${p.fit.toLocaleString('tr-TR')} uyum">${i ? 'Sv. ' + p.level : 'Sen'} · ${p.skill.name}</small>
       <em class="mini-charge">${icon('Zap')}<span id="charge${i}">0</span></em>
@@ -204,6 +205,8 @@ export function battleScreen({
         show(`${p.set[slot].cost - p.charge} enerji gerekiyor`, 0.72)
       return
     }
+    // The player's cast is queued between simulation ticks.
+    tape.capture(duel.events.at(-1))
     paintHud()
   }
   function paintHud() {
@@ -219,7 +222,17 @@ export function battleScreen({
         const el = $(`[data-do="${slot}"]`)
         const active = p.active === m.id,
           delay = castDelay(p, slot)
+        const wasDisabled = el.disabled
         el.disabled = !canCast(p, slot) || !!duel.result
+        if (wasDisabled && !el.disabled && slot === 'special' && !quiet.matches)
+          el.animate(
+            [
+              { filter: 'brightness(1)' },
+              { filter: 'brightness(1.68)', offset: 0.31 },
+              { filter: 'brightness(1)' },
+            ],
+            { duration: 475 },
+          )
         el.classList.toggle('active', active)
         el.classList.toggle('finish', slot === 'attack' && !el.disabled && exposed(duel.b))
         el.style.setProperty(
@@ -253,7 +266,23 @@ export function battleScreen({
       const rpm = $('#rpm' + i)
       rpm.textContent = p.rpm
       rpm.parentNode.dataset.flow = p.flow ?? ''
-      $('#p' + i).style.width = p.energy + '%'
+      const fill = $('#p' + i),
+        echo = $('#loss' + i)
+      const previous = parseFloat(fill.style.width) || 100
+      if (p.energy < previous - 0.6) {
+        echo.style.width = previous + '%'
+        echo.getAnimations().forEach((a) => a.cancel())
+        if (!quiet.matches)
+          echo.animate(
+            [
+              { width: previous + '%', opacity: 0.85 },
+              { width: previous + '%', opacity: 0.62, offset: 0.18 },
+              { width: p.energy + '%', opacity: 0 },
+            ],
+            { duration: 410, easing: 'ease-out' },
+          )
+      }
+      fill.style.width = p.energy + '%'
     })
   }
   function damageReport() {
@@ -310,13 +339,21 @@ export function battleScreen({
     const frames = tape.frames
     time += dt * 0.5
     while (replayIndex + 1 < frames.length && frames[replayIndex + 1].time <= time) {
-      for (const e of frames[++replayIndex].events) {
+      const frame = frames[++replayIndex]
+      if (frame.a.shattered || frame.b.shattered) sound('shatter', 1, 0.5)
+      for (const e of frame.events) {
+        if (e.kind === 'ability' || e.kind === 'release') {
+          stage.cast(e)
+          sound(e.kind === 'release' ? 'release' : e.slot, 0.78)
+          continue
+        }
         stage.burst(e)
         impact({ ...e, x: 0 })
       }
     }
-    stage.draw(frames[replayIndex], dt * 0.5, null, true)
-    if (time >= frames.at(-1).time + 0.82) finish(false)
+    stage.draw(replayPose(frames, replayIndex, time), dt * 0.5, null, true)
+    const last = frames.at(-1)
+    if (time >= last.time + (last.a.shattered || last.b.shattered ? 1.28 : 0.82)) finish(false)
   }
   function finish(updateScore = true) {
     root.classList.remove('review')
@@ -389,7 +426,7 @@ export function battleScreen({
     }
     if (ev.kind === 'release') {
       stage.cast(ev)
-      sound('attack')
+      sound('release')
       return
     }
     if (ev.kind === 'combo' || ev.kind === 'breakGuard' || ev.kind === 'avoid') {
@@ -397,7 +434,7 @@ export function battleScreen({
         ev.label ?? (ev.kind === 'breakGuard' ? 'Kalkan kırıldı' : ev.perfect ? 'Kusursuz kaçış' : 'Kaçış')
       show((self ? 'Sen' : bot.name) + ' · ' + name, 1)
       stage.cast({ ...ev, move: { id: 'combo' }, slot: 'combo', x: ev.s.x, z: ev.s.z, angle: 0 })
-      sound('lap')
+      sound(ev.kind)
       return
     }
     if (ev.kind === 'interrupt') {
@@ -432,7 +469,7 @@ export function battleScreen({
       const label = !self && ev.slot === 'feint' ? ev.s.set.attack.name : ev.move.name
       show((self ? player.name : bot.name) + '  ·  ' + label, 1)
       stage.cast(ev)
-      sound({ feint: 'attack', breaker: 'warning', dodge: 'brake' }[ev.slot] ?? ev.slot)
+      sound(ev.slot)
     } else {
       if (ev.added && (ev.kind === 'hit' || ev.s === duel.a)) {
         const tag = $('#charge-gain')
@@ -516,6 +553,7 @@ export function battleScreen({
       if (!duel.result) updateSpin([duel.a, duel.b], id, view.stereo)
       if (duel.result) {
         stopSpin()
+        if (duel.a.shattered || duel.b.shattered) sound('shatter')
         earned = reward(duel, {
           match,
           name: bot.name,
@@ -532,7 +570,7 @@ export function battleScreen({
   on(root, 'click', (e) => {
     const b = e.target.closest('[data-do]')
     if (!b) return
-    sound()
+    if (b.dataset.do !== 'launch' && !b.classList.contains('action')) sound()
     switch (b.dataset.do) {
       case 'career':
         goHome()

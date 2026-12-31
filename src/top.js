@@ -5,9 +5,28 @@ const PI = Math.PI,
   TAU = 2 * PI
 const cache = new Map()
 const geomCache = new Map()
+// Machine marks are in part space. Fade them before the grooves become sub-pixel.
+function machined(shader) {
+  shader.vertexShader =
+    'varying vec3 partPos;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npartPos = position;')
+  shader.fragmentShader =
+    'varying vec3 partPos;\n' +
+    shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `
+    #include <roughnessmap_fragment>
+    float lathe=length(partPos.xz)*148.0 + partPos.y*81.0;
+    float fine=sin(lathe)*(1.0-smoothstep(.45,2.6,fwidth(lathe)));
+    float grain=.013+.032*smoothstep(.55,.88,metalness);
+    roughnessFactor = clamp(roughnessFactor+fine*grain,.13,1.);
+    diffuseColor.rgb *= 1.0 + .031*fine;
+  `,
+    )
+}
 function finish(color, metal = 0.72, rough = 0.27, glow = 0) {
   const key = [color, metal, rough, glow].join()
-  if (!cache.has(key))
+  if (!cache.has(key)) {
     cache.set(
       key,
       new T.MeshStandardMaterial({
@@ -18,6 +37,8 @@ function finish(color, metal = 0.72, rough = 0.27, glow = 0) {
         emissiveIntensity: glow,
       }),
     )
+    cache.get(key).onBeforeCompile = machined
+  }
   return cache.get(key)
 }
 const alu = finish(0xb4bfce, 0.91, 0.24),
@@ -29,6 +50,8 @@ const alu = finish(0xb4bfce, 0.91, 0.24),
   brass = finish(0xe49035, 0.78, 0.26)
 const polish = finish(0xe2e3e6, 0.36, 0.23)
 export function studio(scene, renderer) {
+  renderer.toneMapping = T.NeutralToneMapping
+  renderer.toneMappingExposure = 1.08
   // HDR studio reflection cards. Long strip lights highlight each machined bevel.
   const W = 512,
     H = 256,
@@ -50,7 +73,18 @@ export function studio(scene, renderer) {
       if (v > 0.44 && v < 0.5 && u > 0.28 && u < 0.74) a = 1.8
       if (v > 0.89) a = 1.12
       if (v < 0.15) a = 0.07
-      data.set([a * 0.92, a * 0.98, a * 1.12, 1], i)
+      // A narrow cool rim and warm key move across the bevels while the model turns.
+      const strip = Math.max(0, 1 - Math.abs(u - 0.712) * 67) * Math.max(0, 1 - Math.abs(v - 0.58) * 3.7)
+      const warm = Math.max(0, 1 - Math.abs(u - 0.24) * 49) * Math.max(0, 1 - Math.abs(v - 0.57) * 4.8)
+      data.set(
+        [
+          a * 0.92 + strip * 2 + warm * 4,
+          a * 0.98 + strip * 3.1 + warm * 2.4,
+          a * 1.12 + strip * 5 + warm,
+          1,
+        ],
+        i,
+      )
     }
   const t = new T.DataTexture(data, W, H, T.RGBAFormat, T.FloatType)
   t.mapping = T.EquirectangularReflectionMapping

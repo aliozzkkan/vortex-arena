@@ -1,3 +1,5 @@
+import { stadiumRim, floorContact } from './arenaFinish.js'
+import { topPose, fragmentPose } from './kinetics.js'
 import { attackFx } from './attackFx.js'
 import { impacts, wake } from './effects.js'
 import { exposed } from './duel.js'
@@ -146,6 +148,10 @@ export function getStage() {
   const s = new T.Scene(),
     view = arenaCamera()
   studio(s, r)
+  const prefersQuiet = matchMedia('(prefers-reduced-motion: reduce)')
+  const rim = stadiumRim(s),
+    decal = floorContact(s)
+  let ground = 0
   const maps = [],
     trails = [],
     tops = [],
@@ -157,7 +163,7 @@ export function getStage() {
   )
   platform.position.y = -0.22
   s.add(platform)
-  const mat = colorMat(0xffffff)
+  const mat = colorMat(0xffffff, { toneMapped: false })
   const plane = new T.Mesh(new T.CircleGeometry(7.05, 128), mat)
   plane.rotation.x = -Math.PI * 0.5
   s.add(plane)
@@ -177,35 +183,31 @@ export function getStage() {
   mark.scale.setScalar(0.41)
   mark.visible = false
   for (let i = 0; i < 2; i++) {
-    const shade = make(
-      new T.CircleGeometry(0.84, 36),
-      colorMat(0x030405, { transparent: true, opacity: 0.66 }),
-      0,
-      0.026,
-      0,
-    )
-    shade.rotation.x = -Math.PI / 2
     const halo = make(new T.RingGeometry(0.91, 0.96, 64), colorMat(0xffffff), 0, 0.055, 0)
     halo.rotation.x = -Math.PI / 2
-    trails.push({ halo, shade, wake: wake(s), attack: attackFx(s) })
+    trails.push({ halo, contact: decal(), wake: wake(s), attack: attackFx(s) })
   }
-  let shake = 0,
+  const recoil = new T.Vector2()
+  let impactAge = 0,
+    shake = 0,
     clock = 0,
     zoom = 0,
     finishTime = 0,
     slowFrames = 0
   const replayCam = new T.PerspectiveCamera(44, 1, 0.1, 100)
-  const scratchGeo = new T.BufferGeometry().setFromPoints(
-    Array.from({ length: 21 }, (_, j) => {
-      const a = (j % 3) * 0.05 + Math.floor(j / 3) * 1.77
-      const rad = 1.05 + (j % 3) * 0.47
-      return new T.Vector3(Math.cos(a) * rad, 0.79, Math.sin(a) * rad)
-    }),
-  )
+  const lines = []
+  for (let i = 0; i < 7; i++) {
+    const point = (r, t) => new T.Vector3(r * Math.cos(t + i * 1.77), 0.754, r * Math.sin(t + i * 1.77))
+    const bend = point(1.48, 0.085)
+    lines.push(point(1.16, 0), bend, bend, point(1.94, 0.044))
+  }
+  const scratchGeo = new T.BufferGeometry().setFromPoints(lines)
   const scratchInk = new T.LineBasicMaterial({ color: 0x1d1415 })
   const markers = []
   function setup(area, id, loadouts) {
     area.replaceChildren(r.domElement)
+    ground = id
+    rim.reset(id)
     finishTime = 0
     pieces.clear()
     tops.length = 0
@@ -238,14 +240,21 @@ export function getStage() {
     zoom = 0
   }
   function cast(ev) {
-    if (ev.slot === 'special' && !view.enabled) zoom = 0.115
+    if (ev.slot === 'special' && !view.enabled && !prefersQuiet.matches) zoom = 0.065
     if (ev.slot !== 'defense') trails[ev.s.sign === 1 ? 0 : 1].attack.cast(ev)
   }
   function burst(ev) {
     const kick =
       (ev.sling ? 1.4 : 1) * ev.intensity * (ev.kind === 'wall' ? 0.035 : ev.special ? 0.245 : 0.124)
-    shake = Math.max(kick, shake)
-    zoom = Math.max(zoom, kick * 0.34)
+    if (ev.kind === 'wall') rim.contact(ev)
+    if (!view.enabled && !prefersQuiet.matches) {
+      if (kick >= shake) {
+        recoil.set(ev.nx, ev.nz)
+        impactAge = 0
+        shake = kick
+      }
+      zoom = Math.min(0.07, Math.max(zoom, kick * 0.29))
+    }
     fx.emit(ev)
   }
   function draw(d, dt, target, review = false) {
@@ -258,13 +267,23 @@ export function getStage() {
     if (r.domElement.width !== Math.floor(w * res) || r.domElement.height !== Math.floor(h * res))
       r.setSize(Math.floor(w * res), Math.floor(h * res), false)
     finishTime = d.result ? finishTime + dt : 0
-    let camera = view.draw(w, h, shake, zoom)
+    const impulse = shake * Math.cos(impactAge * 39)
+    const quiet = prefersQuiet.matches
+    let camera = view.draw(
+      w,
+      h,
+      quiet ? 0 : impulse * recoil.x,
+      quiet ? 0 : zoom,
+      quiet ? 0 : impulse * recoil.y,
+    )
+    impactAge += dt
+    rim.update(dt)
     if (review) {
       camera = replayCam
       const x = (d.a.x + d.b.x) / 2,
         z = (d.a.z + d.b.z) / 2
       const distance = Math.max(6, Math.hypot(d.a.x - d.b.x, d.a.z - d.b.z) * 1.42) / Math.min(1, w / h)
-      const a = 1.15 + d.time * 0.48
+      const a = 1.15 + (quiet ? 0 : d.time * 0.48)
       camera.aspect = w / h
       camera.position.set(x + Math.cos(a) * distance, distance * 0.68, z + Math.sin(a) * distance)
       camera.lookAt(x, 0.55, z)
@@ -278,26 +297,17 @@ export function getStage() {
     ;[d.a, d.b].forEach((p, i) => {
       const m = tops[i],
         tr = trails[i]
-      const tilt =
-        0.057 + (p.stun > 0 ? 0.23 : 0) + p.stagger * 0.33 + Math.pow(1 - p.energy * 0.01, 4) * 0.37
-      m.position.set(p.x, 0.564 + p.lift, p.z)
-      m.rotation.set(Math.cos(clock * 7) * tilt, p.spin, Math.sin(clock * 7) * tilt, 'ZXY')
-      if (!d.launched) m.rotation.y = clock * 0.39 * p.sign
-      if (p.energy === 0) m.rotation.z = 1.1 * Math.min(1, finishTime * 4)
-      tr.cracks.visible = p.hp.some((v) => v <= 50)
-      if (p.evasion) m.position.y += 0.36 * Math.sin((p.evasion / 0.32) * Math.PI)
+      const pose = topPose(p, d.launched ? d.time : quiet ? 0 : clock, finishTime, d.launched, quiet)
+      m.position.set(pose.x, pose.y, pose.z)
+      m.rotation.set(pose.pitch, pose.yaw, pose.roll, 'ZXY')
+      tr.cracks.visible = p.hp[0] <= 50
       if (p.shattered) {
-        const t = finishTime
+        m.position.set(p.x, 0.565, p.z)
         m.rotation.set(0, p.spin, 0)
         m.children.forEach((layer, j) => {
-          const angle = j * 2.4,
-            dist = 10 * (1 - Math.exp(-2 * t))
-          const height = [0.5, 0, -0.52, -0.94, -1.35][j]
-          const drop = (9 + j) * t - 17 * t * t
-          const floor = -1.28 - height
-          const bounce = Math.max(0, 3 * (t - 0.83) - 16 * (t - 0.83) ** 2)
-          layer.position.set(Math.cos(angle) * dist, Math.max(floor + bounce, drop), Math.sin(angle) * dist)
-          layer.rotation.set(Math.sin(7 * t + j) * 0.6, (6 + j * 3) * t, Math.sin(11 * t + j) * 0.42)
+          const { x, y, z, tilt, yaw } = fragmentPose(j, finishTime)
+          layer.position.set(x, y, z)
+          layer.rotation.set(tilt, yaw, tilt * 0.43)
         })
       }
       if (p.out) {
@@ -306,16 +316,16 @@ export function getStage() {
         m.position.y += 5 * finishTime - 10 * finishTime ** 2
         m.rotation.z += finishTime * 8
       }
-      tr.shade.visible = tr.halo.visible = !p.out && !p.shattered
-      tr.shade.position.set(p.x, 0.028, p.z)
+      tr.halo.visible = !p.out && !p.shattered
+      tr.contact(p, pose, ground, tr.hue, d.launched && !quiet && !review ? d.time : -1)
       tr.halo.position.set(p.x, 0.052, p.z)
-      tr.halo.scale.setScalar(p.buff > 0 ? 1.21 + Math.sin(clock * 20) * 0.12 : 1)
+      tr.halo.scale.setScalar(p.buff > 0 ? 1.16 + (quiet ? 0 : Math.sin(d.time * 14) * 0.072) : 1)
       tr.attack.update(p, dt)
       tr.wake.update(p, dt, d.launched && !d.result)
       tr.halo.material.color.set(
         p.wind ? 0xff3e42 : p.haste ? 0x6cffdf : p.fury ? 0xffad23 : p.slow > 0 ? 0xa7b8ff : tr.hue,
       )
-      const v = scratch.set(p.x, 1.76, p.z).project(camera)
+      const v = scratch.set(pose.x, 1.76 + pose.height, pose.z).project(camera)
       const phase = p.stun > 0 ? (exposed(p) ? 'edge' : 'stun') : undefined
       if (markers[i].dataset.stun !== phase) {
         if (phase) markers[i].dataset.stun = phase

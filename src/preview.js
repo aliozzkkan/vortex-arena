@@ -10,6 +10,7 @@ export function makePreview(canvas) {
   })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.1, 100)
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   studio(scene, renderer)
   const obj = new T.Group()
   scene.add(obj)
@@ -52,7 +53,17 @@ export function makePreview(canvas) {
     frames.set(key, img)
     return img
   }
+  // The outer layers clear the stack first and lock in last. Keep the animation
+  // on the mount so hovering another part does not reset the selection scale.
+  const mounts = [
+    { seat: 0, travel: 2.07, delay: 0 },
+    { seat: -0.04, travel: 0.61, delay: 0.06 },
+    { seat: -0.095, travel: -0.3, delay: 0.12 },
+    { seat: -0.18, travel: -1.12, delay: 0.06 },
+    { seat: -0.29, travel: -1.87, delay: 0 },
+  ].map((mount) => ({ ...mount, scale: 1, insertion: 1 }))
   let design,
+    key,
     open = false,
     split = 0,
     angle = 0.12,
@@ -62,8 +73,17 @@ export function makePreview(canvas) {
     drag = null,
     focus = -1,
     active = true
+  obj.rotation.x = tilt
   function update(loadout) {
-    design = top(loadout.ids, palette(loadout))
+    const colors = palette(loadout)
+    const next = [loadout.ids, colors].join('/')
+    if (next === key) return
+    mounts.forEach((mount, i) => {
+      if (design && mount.id !== loadout.ids[i]) mount.insertion = 0
+      mount.id = loadout.ids[i]
+    })
+    key = next
+    design = top(loadout.ids, colors)
     obj.clear()
     obj.add(design)
   }
@@ -78,24 +98,35 @@ export function makePreview(canvas) {
       renderer.setSize(Math.floor(w * dpr), Math.floor(h * dpr), false)
     }
     camera.aspect = w / h
-    const expand = open || focus >= 0
-    split += ((expand ? 1 : 0) - split) * (1 - Math.exp(-dt * 8))
-    const width = Math.max(6.24, camera.aspect * 6.12) + split * Math.max(0.2, camera.aspect * 3.5)
+    const expand = open || focus >= 0,
+      still = reduced.matches
+    split = still ? Number(expand) : T.MathUtils.clamp(split + dt * (expand ? 2.1 : -2.5), 0, 1)
+    const framing = T.MathUtils.smoothstep(split, 0, 0.88)
+    const width = Math.max(6.24, camera.aspect * 6.12) + framing * Math.max(0.2, camera.aspect * 3.5)
     camera.position.z = width / (2 * Math.tan(Math.PI / 12) * camera.aspect)
     camera.updateProjectionMatrix()
-    if (!drag) {
+    if (still) spin = 0
+    if (!drag && !still) {
       angle += spin * dt
       spin *= Math.exp(-dt * 4)
       if (!expand) angle += dt * 0.205
     }
-    obj.rotation.x = tilt
-    obj.rotation.z = -0.145 + split * 0.145
-    obj.position.y = 0.2 + Math.sin(t * 0.0019) * 0.047
+    obj.rotation.x = drag || still ? tilt : T.MathUtils.damp(obj.rotation.x, tilt, 15, dt)
+    obj.rotation.z = -0.145 + framing * 0.145
+    obj.position.y = 0.2 + (still ? 0 : Math.sin(t * 0.0019) * 0.047)
     design.rotation.y = angle
     design.children.forEach((g, i) => {
-      g.position.y = [-0.0, -0.04, -0.095, -0.18, -0.29][i] + [2.07, 0.61, -0.3, -1.12, -1.87][i] * split
-      const pop = i === focus ? 1.13 : 1
-      g.scale.setScalar(T.MathUtils.lerp(g.scale.x, pop, dt * 9))
+      const mount = mounts[i]
+      const extension = T.MathUtils.smootherstep(split, mount.delay, mount.delay + 0.88)
+      const pop = i === focus ? 1 + 0.13 * extension : 1
+      mount.scale = still ? pop : T.MathUtils.damp(mount.scale, pop, 16, dt)
+      mount.insertion = still ? 1 : Math.min(1, mount.insertion + dt / 0.32)
+      // Small damped turn as a replacement seats. Never stretch the mesh.
+      const seat = Math.cos(mount.insertion * 7) * (1 - mount.insertion) ** 3
+      const turn = 0.13 * Math.sin(Math.PI * extension) + 0.23 * seat
+      g.rotation.y = i % 2 ? -turn : turn
+      g.position.y = mount.seat + (mount.travel + Math.sign(mount.travel) * 0.16 * seat) * extension
+      g.scale.setScalar(mount.scale)
     })
     renderer.render(scene, camera)
   }

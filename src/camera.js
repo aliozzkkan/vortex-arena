@@ -39,7 +39,7 @@ export function arenaCamera() {
   function dolly(delta) {
     factor = clamp(factor * Math.exp(clamp(delta, -0.65, 0.65)), 3.8 / range, 1.65)
   }
-  function draw(w, h, shake, zoom) {
+  function draw(w, h, kickX, zoom, kickZ = 0) {
     const camera = enabled ? free : fixed
     if (enabled) {
       free.aspect = w / h
@@ -57,10 +57,11 @@ export function arenaCamera() {
       fixed.right = span * 0.5
       fixed.top = tall * 0.5
       fixed.bottom = -tall * 0.5
-      fixed.position.set((Math.random() - 0.5) * shake, 17, 11.3)
-      fixed.lookAt(0, 0, 0.04)
+      // Translate camera and target together to avoid a random change of viewing angle.
+      fixed.position.set(kickX * 0.57, 17, 11.3 + kickZ * 0.57)
+      fixed.lookAt(kickX * 0.57, 0, 0.04 + kickZ * 0.57)
     }
-    camera.zoom = 1 + zoom * (enabled ? 0.28 : 1)
+    camera.zoom = enabled ? 1 : 1 + zoom
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     return camera
