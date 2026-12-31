@@ -74,13 +74,21 @@ import {
   bots,
 } from './rules.js'
 import { makePreview } from './preview.js'
-import { sound, toggleSound, isMuted } from './audio.js'
+import { sound, toggleSound, isMuted, unlockAudio } from './audio.js'
 import { battleScreen } from './battle.js'
 import { comboGuide } from './tactics.js'
 import { botLevel, strategies, learn, adapt, minds } from './strategy.js'
 import { launchRPM } from './duel.js'
 import './league.css'
 import './evolution.css'
+import './touchWorkshop.css'
+import './touchOverlays.css'
+import './touchBattle.css'
+import { touchLayout } from './touch.js'
+
+const touch = matchMedia(touchLayout)
+document.addEventListener('pointerup', unlockAudio, { capture: true, passive: true })
+document.addEventListener('keydown', unlockAudio, { capture: true })
 const icons = {
   Wrench,
   Boxes,
@@ -478,6 +486,7 @@ function setAudio() {
   b.innerHTML = icon(isMuted() ? 'VolumeX' : 'Volume2')
   b.title = isMuted() ? 'Sesi aç' : 'Sesi kapat'
 }
+let workshopScroll = 0
 function goHome() {
   if (fight) fight.stop()
   fight = null
@@ -486,15 +495,20 @@ function goHome() {
   preview.visible(true)
   refresh()
   document.body.classList.remove('playing')
+  window.scrollTo(0, workshopScroll)
   setAudio()
 }
 function start(series = false, match = null) {
   if (dialog.open) close()
+  workshopScroll = window.scrollY
+  window.scrollTo(0, 0)
   $('#home').hidden = true
   $('#battle').hidden = false
   preview.visible(false)
   document.body.classList.add('playing')
   fight = battleScreen({
+    stickRight: load('stickRight', false) === true,
+    rememberSide: (right) => persist('stickRight', right),
     player: structuredClone(current),
     botId,
     match,
@@ -549,6 +563,7 @@ document.addEventListener('click', async (e) => {
       }
       break
     case 'garage':
+      window.scrollTo(0, 0)
       split(false)
       break
     case 'explode':
@@ -656,11 +671,11 @@ document.addEventListener('click', async (e) => {
       modal(
         'Nasıl oynanır?',
         `<h3>01 &nbsp; Topacını kur</h3><p>Beş parçadan birini seç ve materyalini değiştir. Boya sekmesinde her katmana ayrı renk ver. Modeli sürükleyerek döndür. Uç ile zemin uyumu, gücü ve enerji kaybını etkiler.</p>
- <h3>02 &nbsp; Fırlat ve yönlendir</h3><p>Arenada hedefe dokunarak fırlat. Basılı tutup sürükle veya WASD ve ok tuşlarıyla yön ver. Topaç kendi ivmesini korur.</p>
- <h3>03 &nbsp; Yeteneklerini kullan</h3><p>Atölyedeki Yetenek seti kartından saldırı ve savunmanı seç. Çarpışmalar 20, duvardan sekmeler 5 enerji verir. Q ile saldır, E ile savun veya Boşluk ile halkanın özel yeteneğini kullan. Aynı düğmelere dokunarak da oynayabilirsin.</p>
- <h3>04 &nbsp; Merkez veya tur</h3><p>F ile yeşil halkaya yerleş. 0,85 saniye tek başına kalırsan devrin %30’a kadar artar. Saniyede 1,5 dönüş enerjisi ve 5 yetenek enerjisi toplar, %20 daha az savrulursun. Z ve X ile sola veya sağa tur at. Kesintisiz turda zemin enerji tüketmez. Her tur %20 devir kazandırır, sınır %40. Darbe alan rakibin turu bozulur. Dört saniye içinde çarparsan Sapan vuruşu yaparsın. Ani ters dönüş hızını düşürür. Aynı düğmeye tekrar dokunmak otomatik takibe döndürür.</p>
- <h3>05 &nbsp; Kamerayı yönet</h3><p>C veya kamera düğmesiyle serbest kameraya geç. Sürükleyerek döndür, tekerlek veya iki parmakla yakınlaş. WASD, sağ tuşla sürükleme veya iki parmakla kaydır. R ile ortala. Bu sırada topacın seçtiğin rotayı izler.</p>
- <h3>06 &nbsp; Düelloyu kazan</h3><p>Duvara çarpan topaç yavaşlar. E ile Kalkan açarsan gelen saldırının %65’i rakibe döner ve bekleme sürelerin sıfırlanır. Darbe ilk 0,3 saniyede gelirse rakip 1,5 saniye sersemler. Çapa da ilk saldıranı sersemletir. Kırmızı şeritte “Vur!” işaretini görünce tekrar vurup onu dışarı atabilirsin. Rakibin dönüşü biterse de kazanırsın. 90 saniye sonunda dönüş enerjisi yüksek olan kazanır.</p>
+ <h3>02 &nbsp; Fırlat ve yönlendir</h3><p>Arenada hedefe dokunarak fırlat. ${touch.matches ? 'Yön çubuğunu sürükle. Ne kadar uzağa çekersen o kadar kuvvetli yön verirsin. Bıraktığında rakibi otomatik takip edersin. Duraklatma menüsünden çubuğun tarafını değiştirebilirsin.' : 'Basılı tutup sürükle veya WASD ve ok tuşlarıyla yön ver. Topaç kendi ivmesini korur.'}</p>
+ <h3>03 &nbsp; Yeteneklerini kullan</h3><p>Atölyedeki Yetenek seti kartından saldırı ve savunmanı seç. Çarpışmalar 20, duvardan sekmeler 5 enerji verir. ${touch.matches ? 'Bir parmağınla yön verirken diğer parmağınla hücum, savunma veya özel yeteneğine dokun. Şimşek işaretinin yanındaki sayı enerji bedelidir.' : 'Q ile saldır, E ile savun veya Boşluk ile halkanın özel yeteneğini kullan.'}</p>
+ <h3>04 &nbsp; Merkez veya tur</h3><p>Merkezi tut düğmesiyle yeşil halkaya yerleş. 0,85 saniye tek başına kalırsan devrin %30’a kadar artar. Saniyede 1,5 dönüş enerjisi ve 5 yetenek enerjisi toplar, %20 daha az savrulursun. Sol tur veya Sağ tur düğmesiyle dönebilirsin. Kesintisiz turda zemin enerji tüketmez. Her tur %20 devir kazandırır, sınır %40. Darbe alan rakibin turu bozulur. Dört saniye içinde çarparsan Sapan vuruşu yaparsın. Ani ters dönüş hızını düşürür. Aynı düğmeye tekrar dokunmak otomatik takibe döndürür.</p>
+ <h3>05 &nbsp; Kamerayı yönet</h3><p>${touch.matches ? 'Kamera simgesine dokun. Tek parmakla döndür, iki parmağınla kaydır veya yakınlaş. Joystick her zaman ekrandaki yöne göre çalışır.' : 'C veya kamera düğmesiyle serbest kameraya geç. Sürükleyerek döndür, tekerlekle yakınlaş. WASD veya sağ tuşla sürükleyerek kaydır. R ile ortala.'}</p>
+ <h3>06 &nbsp; Düelloyu kazan</h3><p>Duvara çarpan topaç yavaşlar. Kalkan açarsan gelen saldırının %65’i rakibe döner ve bekleme sürelerin sıfırlanır. Darbe ilk 0,3 saniyede gelirse rakip 1,5 saniye sersemler. Çapa da ilk saldıranı sersemletir. Kırmızı şeritte “Vur!” işaretini görünce tekrar vurup onu dışarı atabilirsin. Rakibin dönüşü biterse de kazanırsın. 90 saniye sonunda dönüş enerjisi yüksek olan kazanır.</p>
  ${comboGuide}
  <h3>Parça hasarı</h3><p>İsmin altındaki beş çizgi sırasıyla halka, disk, zırh, çekirdek ve ucu gösterir. Yarı cana inince vuruş, devir, savunma, enerji kazanımı veya yön tutuşu zayıflar. İki parça tamamen kırılmışsa kritik darbe topacı parçalar. Her maç yeni parçalarla başlar.</p>
  <h3>07 &nbsp; Geliştir</h3><p>Her biten turda galibiyet için 100, beraberlik için 70, mağlubiyet için 50 geliştirme puanı (GP) kazanırsın. Sağ üstteki GP düğmesinden bir parça seç. Bir parçanın seviyesi onu kullanan tüm topaçlarına yansır. Arena’da bot seviyesi otomatikse her 3 galibiyette bir artar. İstersen 1 ile 5 arasında sabitleyebilirsin.</p>`,
@@ -705,6 +720,7 @@ document.addEventListener('click', async (e) => {
       break
   }
 })
+if (!document.fullscreenEnabled) $('[data-act="fullscreen"]').hidden = true
 document.addEventListener('fullscreenchange', () => {
   $('[data-act="fullscreen"]').innerHTML = icon(document.fullscreenElement ? 'Minimize' : 'Maximize')
 })

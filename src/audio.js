@@ -10,10 +10,25 @@ try {
   muted = localStorage.getItem('vortex.sound') === 'off'
 } catch {}
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+// Safari may leave the context interrupted after a call or an app switch.
+// Retry on the next gesture, never once per render frame.
+export async function unlockAudio(event) {
+  if (muted || event?.isTrusted === false || !ctx) return
+  if (ctx.state !== 'suspended' && ctx.state !== 'interrupted') return
+  try {
+    await ctx.resume()
+  } catch {
+    // The OS can still own the audio session. A later gesture can retry.
+  }
+}
 function ready() {
   if (muted || !window.AudioContext) return false
   if (!ctx) {
-    ctx = new AudioContext({ latencyHint: 'interactive' })
+    try {
+      ctx = new AudioContext({ latencyHint: 'interactive' })
+    } catch {
+      return false
+    }
     const compressor = ctx.createDynamicsCompressor()
     compressor.threshold.value = -13
     compressor.ratio.value = 6
@@ -47,17 +62,21 @@ function ready() {
     grain = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
     const data = grain.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    unlockAudio()
   }
-  if (ctx.state === 'suspended') ctx.resume()
-  return true
+  // Keep the first tap's transient while starting, but don't queue stale hits
+  // against a frozen clock after the game has already been running.
+  return ctx.state === 'running' || (ctx.state === 'suspended' && ctx.currentTime === 0)
 }
 export function toggleSound() {
   muted = !muted
   try {
     localStorage.setItem('vortex.sound', muted ? 'off' : 'on')
   } catch {}
-  if (bus) bus.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.012)
   if (muted) stopSpin()
+  else if (ctx) unlockAudio()
+  else ready()
+  if (bus) bus.gain.setTargetAtTime(muted ? 0 : 0.44, ctx.currentTime, 0.012)
 }
 export function isMuted() {
   return muted

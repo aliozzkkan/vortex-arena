@@ -2,11 +2,26 @@
 
 **[Tarayıcıda oyna](https://aliozzkkan.github.io/vortex-arena/)** · WebGL 2 destekli bir tarayıcıda aç, **Savaşa Başla** ve ardından **Fırlat** düğmesine bas.
 
-**v1.1.1** · Türkçe bir WebGL 2 topaç oyunu. On halka ve diğer dört katmanda yedişer parçayla 24.010 farklı kombinasyon kurabilirsin. Başlangıçta 12 tasarım, 12 boya ve 33 parça kullanılabilir. Kariyerdeki beş kupayla beş nadir parçayı ve beş özel boyayı aç.
+**v1.2.0** · Türkçe bir WebGL 2 topaç oyunu. On halka ve diğer dört katmanda yedişer parçayla 24.010 farklı kombinasyon kurabilirsin. Başlangıçta 12 tasarım, 12 boya ve 33 parça kullanılabilir. Kariyerdeki beş kupayla beş nadir parçayı ve beş özel boyayı aç.
 
 GitHub Pages sürümü tek oyunculudur. İki kişilik oyun için [yerel WebSocket sunucusu ve istemci modülü](docs/multiplayer.md) geliştirme aşamasındadır.
 
 ![Kuzgun topacının beş katmanı, özellikleri ve zemin uyumu](docs/atolye.jpg)
+
+## Telefonda ve tablette oynama · v1.2.0
+
+Dikey ya da yatay oyna. Atölyede topacı yatay sürükleyerek döndür. Kısa ekranlarda parçaları görmek için kaydır. Zemin seçimi ve **Savaşa Başla** altta kalır.
+
+| Hareket | Dokunmatik kontrol |
+| --- | --- |
+| Fırlatma | Hedefe dokun veya **Fırlat** ile merkeze yönel. |
+| Yönlendirme | Joystick’i çek. Merkezinden uzaklaştıkça itiş artar. Bırakınca otomatik takip başlar. |
+| Saldırı ve savunma | Diğer başparmağınla hamleye dokun. Hamle dokunduğun anda başlar. Şimşek simgesinin yanındaki sayı enerji bedelidir. |
+| Rota | **Sol tur**, **Merkezi tut** veya **Sağ tur** seç. Aynı düğmeye tekrar basarak takibe geç veya joystick ile kontrolü al. |
+| Serbest kamera | Kamera simgesine dokun. Tek parmakla döndür, iki parmakla kaydır veya yakınlaş. Joystick kameraya göre yön verir. |
+| Solak düzeni | **Duraklat → Joystick solda · Yer değiştir** ile joystick’i sağa taşı. Tercihin bu tarayıcıda saklanır. |
+
+Uygulamadan ayrılırsan devam eden maç duraklar. Ana ekrana eklemeyi destekleyen tarayıcılarda oyun simgesini telefonuna ekleyebilirsin. Sayfayı açmak için internet gerekir.
 
 ## v1.1.1 güncellemesi
 
@@ -30,6 +45,7 @@ Terminalde gösterilen yerel adresi aç. **Arena** menüsünden rakibini seç, a
 | `npm run server` | Yerel eşleşme sunucusunu 127.0.0.1 üzerinde başlatır. |
 | `npm test` | Oyun fiziği, botlar, yetenekler, parça kombinasyonları, kamera ve ilerleme testlerini çalıştırır. |
 | `npm run browser` | Geliştirme sunucusu açıkken Chromium ile atölye ve üç turluk seri akışını sınar. Tarayıcı yolunu `BROWSER`, sunucu adresini `TEST_SERVER` ile ayarlayabilirsin. |
+| `npm run browser:mobile` | Geliştirme sunucusunda Chromium ile eşzamanlı dokunuşları, ekran yönünü, çentik boşluklarını ve solak düzenini sınar. |
 | `npm run build` | Site dosyalarını ve lisans bildirimlerini `dist/` dizinine yazar. |
 | `npm run build:pages` | GitHub Pages için göreli dosya yollarıyla derler. Site, `gh-pages` dalının kök dizinindeki dosyalardan yayımlanır. |
 | `npm run portable` | Siteyi derler ve çevrimdışı açılabilen tek dosyalık `dist/Vortex.html` sürümünü oluşturur. |

@@ -5,7 +5,9 @@ const data = (path) => {
   const mime = { svg: 'image/svg+xml', woff2: 'font/woff2', jpg: 'image/jpeg' }[path.split('.').at(-1)]
   return 'data:' + mime + ';base64,' + readFileSync('dist/' + path).toString('base64')
 }
+// Standalone files never fetch icons or a web app manifest from a server.
 const html = read('index.html')
+  .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g, '')
   .replace(
     '</head>',
     () =>

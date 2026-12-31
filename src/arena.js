@@ -10,10 +10,11 @@ import * as T from 'three'
 import { top, studio } from './top.js'
 import { paints, palette } from './rules.js'
 const TAU = 2 * Math.PI
-function fieldMap(id) {
+function fieldMap(id, size) {
   const c = document.createElement('canvas')
-  c.width = c.height = 1536
+  c.width = c.height = size
   const ctx = c.getContext('2d')
+  ctx.scale(size / 1536, size / 1536)
   ctx.translate(768, 768)
   let v = 1123
   function rand() {
@@ -38,15 +39,17 @@ function fieldMap(id) {
     ctx.arc(0, 0, r, st, end)
     ctx.stroke()
   }
-  const grain = ctx.getImageData(0, 0, 1536, 1536),
-    pixels = grain.data
+  // ImageData uses physical pixels even when the drawing context is scaled.
+  const grain = ctx.getImageData(0, 0, size, size),
+    pixels = grain.data,
+    strength = [0.41, 0.038, 0.15][id]
   for (let i = 0; i < pixels.length; i += 4) {
-    let m = 1 + (rand() - 0.5) * [0.41, 0.038, 0.15][id]
+    const m = 1 + (rand() - 0.5) * strength
     for (let j = 0; j < 3; j++) pixels[i + j] *= m
   }
   ctx.putImageData(grain, 0, 0)
   if (id === 0) {
-    for (let i = 0; i < 12500; i++) {
+    for (let i = 0; i < 12500 * (size / 1536); i++) {
       ctx.fillStyle = rand() < 0.5 ? '#25131646' : '#ffdda831'
       ctx.beginPath()
       ctx.ellipse(
@@ -119,7 +122,7 @@ function fieldMap(id) {
   arc(690, 37, '#252a33')
   arc(733, 9, '#353e51')
   ctx.shadowColor = trim
-  ctx.shadowBlur = 18
+  ctx.shadowBlur = 18 * (size / 1536)
   arc(640, 6, trim)
   for (let i = 0; i < 12; i++) {
     let a = (TAU * i) / 12
@@ -141,6 +144,32 @@ function fieldMap(id) {
   return texture
 }
 const colorMat = (color, extra = {}) => new T.MeshBasicMaterial({ color, ...extra })
+// A long-edge cap alone barely changes the pixel count on phone-sized fields.
+// Drop one step per slow window, recover only after three fast windows.
+function mobileScale() {
+  const caps = [1.5, 1.2, 1]
+  let tier = 0,
+    elapsed = 0,
+    frames = 0,
+    fast = 0
+  return (w, h, dt) => {
+    if (dt > 0) {
+      elapsed += Math.min(dt, 0.1)
+      frames++
+      if (elapsed >= 0.9) {
+        const fps = frames / elapsed
+        if (fps < 29) tier = Math.min(tier + 1, caps.length - 1)
+        fast = fps > 50 ? fast + 1 : 0
+        if (fast >= 3) {
+          tier = Math.max(0, tier - 1)
+          fast = 0
+        }
+        frames = elapsed = 0
+      }
+    }
+    return Math.min(devicePixelRatio, caps[tier], Math.sqrt(1_000_000 / (w * h)), 1500 / Math.max(w, h))
+  }
+}
 let stage
 export function getStage() {
   if (stage) return stage
@@ -149,6 +178,7 @@ export function getStage() {
     view = arenaCamera()
   studio(s, r)
   const prefersQuiet = matchMedia('(prefers-reduced-motion: reduce)')
+  const touchScale = matchMedia('(pointer: coarse)').matches ? mobileScale() : null
   const rim = stadiumRim(s),
     decal = floorContact(s)
   let ground = 0
@@ -232,7 +262,7 @@ export function getStage() {
       markers.push(tag)
       area.appendChild(tag)
     })
-    mat.map = maps[id] ??= fieldMap(id)
+    mat.map = maps[id] ??= fieldMap(id, touchScale ? 1024 : 1536)
     mat.needsUpdate = true
     fx.reset()
     mark.visible = false
@@ -261,9 +291,14 @@ export function getStage() {
     const { clientWidth: w, clientHeight: h } = r.domElement
     if (!h || !w) return
     clock += dt
-    if (d.launched && dt > 0) slowFrames = Math.max(0, Math.min(25, slowFrames + (dt > 0.042 ? 1 : -0.05)))
-    const budget = slowFrames > 15 ? 740 : slowFrames > 8 ? 980 : 1500
-    const res = Math.min(devicePixelRatio, 1.5, budget / Math.max(w, h))
+    let res
+    if (touchScale) {
+      res = touchScale(w, h, d.launched && !review && !d.result ? dt : 0)
+    } else {
+      if (d.launched && dt > 0) slowFrames = Math.max(0, Math.min(25, slowFrames + (dt > 0.042 ? 1 : -0.05)))
+      const budget = slowFrames > 15 ? 740 : slowFrames > 8 ? 980 : 1500
+      res = Math.min(devicePixelRatio, 1.5, budget / Math.max(w, h))
+    }
     if (r.domElement.width !== Math.floor(w * res) || r.domElement.height !== Math.floor(h * res))
       r.setSize(Math.floor(w * res), Math.floor(h * res), false)
     finishTime = d.result ? finishTime + dt : 0

@@ -96,6 +96,8 @@ export function makePreview(canvas) {
     const dpr = Math.min(devicePixelRatio, 1.75)
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
       renderer.setSize(Math.floor(w * dpr), Math.floor(h * dpr), false)
+      const page = document.scrollingElement
+      canvas.classList.toggle('scrollable', page.scrollHeight > page.clientHeight + 1)
     }
     camera.aspect = w / h
     const expand = open || focus >= 0,
@@ -131,21 +133,36 @@ export function makePreview(canvas) {
     renderer.render(scene, camera)
   }
   canvas.onpointerdown = (e) => {
-    e.preventDefault()
+    if (!e.isPrimary) return
+    const touch = e.pointerType === 'touch'
+    if (!touch) e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
-    drag = { x: e.clientX, y: e.clientY }
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      pending: touch && canvas.classList.contains('scrollable'),
+    }
     spin = 0
   }
   canvas.onpointermove = (e) => {
-    if (!drag) return
+    if (drag?.id !== e.pointerId) return
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y
+    // Let a vertical swipe scroll the workshop without tipping the model.
+    if (drag.pending) {
+      if (Math.hypot(dx, dy) < 6 || Math.abs(dy) > Math.abs(dx)) return
+      drag.pending = false
+    }
     angle += dx * 0.012
     tilt = T.MathUtils.clamp(tilt + dy * 0.008, -0.81, 1.46)
     spin = T.MathUtils.clamp(dx * 0.29, -5, 5)
-    drag = { x: e.clientX, y: e.clientY }
+    drag.x = e.clientX
+    drag.y = e.clientY
   }
-  canvas.onlostpointercapture = () => (drag = null)
+  canvas.onlostpointercapture = (e) => {
+    if (drag?.id === e.pointerId) drag = null
+  }
   canvas.ondblclick = () => {
     tilt = 0.41
     angle = 0

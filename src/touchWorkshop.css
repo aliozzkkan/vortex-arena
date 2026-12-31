@@ -1,0 +1,954 @@
+/* Keep play available throughout the workshop, even while scrolling the parts. */
+@media (max-width: 1100px), (max-height: 540px), (any-pointer: coarse) {
+  body {
+    --gutter: clamp(10px, 3.6vw, 26px);
+    --inset-l: max(var(--gutter), env(safe-area-inset-left));
+    --inset-r: max(var(--gutter), env(safe-area-inset-right));
+    --head: calc(52px + env(safe-area-inset-top));
+    --nav: 44px;
+    --dock: calc(126px + env(safe-area-inset-bottom));
+  }
+  header,
+  .hangar,
+  .footer-inner,
+  nav {
+    padding-inline: var(--inset-l) var(--inset-r);
+  }
+  header {
+    height: var(--head);
+    padding-top: env(safe-area-inset-top);
+  }
+  #brand {
+    font-size: clamp(15px, 4.6vw, 21px);
+    gap: 6px;
+  }
+  .utility {
+    gap: 0;
+  }
+  .utility button,
+  .utility button:last-child,
+  .section .icon,
+  #dialog .icon {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .utility .wallet {
+    width: auto;
+    max-width: 24vw;
+    height: 40px;
+    min-width: 52px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  #funds {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  nav {
+    width: 100%;
+    top: 100%;
+    height: var(--nav);
+    background: #0e131b;
+    border-bottom: 1px solid var(--line);
+    gap: 0;
+  }
+  nav button {
+    padding: 0 2px;
+    flex: 1;
+    justify-content: center;
+    font-size: clamp(14px, 3.75vw, 17px);
+    letter-spacing: 0.04em;
+    gap: 5px;
+  }
+  .payable:before {
+    right: 4%;
+  }
+  #home {
+    display: block;
+    height: auto;
+    min-height: calc(100svh - var(--head));
+    padding: var(--nav) 0 var(--dock);
+  }
+  .hangar {
+    --details: clamp(312px, 83vw, 398px);
+    --stage: max(242px, calc(100svh - var(--head) - var(--nav) - var(--details) - var(--dock) - 12px));
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+    grid-template-rows: var(--stage) var(--details);
+    gap: 0 var(--gutter);
+    padding-bottom: 12px;
+    height: auto;
+  }
+  .hangar button {
+    scroll-margin-bottom: var(--dock);
+  }
+  .studio {
+    height: var(--stage);
+  }
+  #view {
+    grid-column: 1/-1;
+    grid-row: 1;
+    max-width: 680px;
+    margin: auto;
+  }
+  #preview {
+    touch-action: pinch-zoom;
+    top: 8%;
+    height: 86%;
+  }
+  #preview.scrollable {
+    touch-action: pan-y pinch-zoom;
+  }
+  .identity {
+    max-width: 100%;
+  }
+  .identity .name {
+    margin: 3px 0 0;
+    min-height: 36px;
+    font-size: clamp(25px, 7.4vw, 36px);
+    max-width: calc(100% - 48px);
+  }
+  #name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #matchup {
+    font-size: 15px;
+    min-height: 32px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .under {
+    width: 100%;
+    margin: 0 0 3px;
+    gap: 6px;
+    max-width: 492px;
+  }
+  .under .divider {
+    display: none;
+  }
+  .under .thin,
+  .under .palette {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  .under .thin {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .under svg {
+    width: 18px;
+    height: 18px;
+  }
+  #paints {
+    flex: 1;
+    gap: 0;
+  }
+  #paints button {
+    flex: 1;
+    width: auto;
+    height: 44px;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 8px;
+    justify-content: center;
+  }
+  #paints button:before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--sw);
+    box-shadow:
+      inset 0 1px 2px #ffffff63,
+      0 1px 4px #0008;
+  }
+  #paints button[aria-pressed='true']:after {
+    inset: auto;
+    width: 25px;
+    height: 25px;
+  }
+  .hangar aside {
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+  }
+  .hangar .left {
+    grid-column: 1;
+  }
+  .hangar .right {
+    grid-column: 2;
+  }
+  .hangar aside:is(.right, .left) {
+    grid-row: 2 !important;
+  }
+  .hangar .section {
+    margin: 0;
+    min-height: 44px;
+  }
+  .section h2 {
+    font-size: clamp(16px, 4.7vw, 22px);
+    gap: 6px;
+  }
+  .section .icon {
+    margin-right: -8px;
+  }
+  .partlist {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .part {
+    padding-right: 3px;
+  }
+  .part img {
+    width: 27%;
+    margin: 0 2%;
+  }
+  .part span {
+    min-width: 0;
+  }
+  .part b {
+    font-size: clamp(13px, 3.5vw, 16px);
+    margin-top: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .part small {
+    letter-spacing: 0.02em;
+    font-size: clamp(10px, 2.6vw, 12px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+  }
+  .part .rank {
+    font-size: inherit;
+    margin: 0;
+    display: inline;
+  }
+  #skill {
+    min-height: 78px;
+    padding: 0 8px;
+  }
+  #skill b {
+    font-size: clamp(17px, 4.6vw, 23px);
+    margin: 4px 0;
+  }
+  #skill > span:not(.skillfx) {
+    max-width: 100%;
+  }
+  .meteor,
+  .skillfx {
+    width: 36%;
+    height: 58%;
+  }
+  #home footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 4;
+    height: var(--dock);
+    padding: 7px 0 calc(7px + env(safe-area-inset-bottom));
+    box-shadow: 0 -9px 24px #05080e66;
+  }
+  .footer-inner {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: 52px 1fr;
+    gap: 8px;
+  }
+  .footer-inner h2 {
+    display: none;
+  }
+  #grounds {
+    grid-column: 1/-1;
+    margin: 0;
+    height: 100%;
+    gap: 7px;
+  }
+  .terrain {
+    min-width: 0;
+    padding-left: 2%;
+  }
+  .terrain b {
+    font-size: clamp(16px, 4.6vw, 21px);
+  }
+  .terrain span {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .terrain svg {
+    width: 16px;
+    height: 16px;
+    padding: 2px;
+  }
+  .footer-inner :is(.save, .primary) {
+    height: 100%;
+    width: 100%;
+  }
+  #toast {
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 379px) {
+  .utility button,
+  .utility button:last-child {
+    width: 40px;
+  }
+  .utility .wallet {
+    font-size: 14px;
+    padding: 0 4px;
+    max-width: 19vw;
+  }
+  .utility .wallet svg,
+  .part svg {
+    display: none;
+  }
+  .under .thin {
+    padding: 0;
+  }
+  .under .thin span {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .part b {
+    font: 600 14px/1 var(--cond);
+  }
+  .part small {
+    font-size: 9px;
+  }
+  .section h2 {
+    letter-spacing: 0.015em;
+    font-size: 15px;
+  }
+  .section .icon {
+    width: 38px;
+  }
+  #skill small {
+    font-size: 9px;
+  }
+  #skill > span:not(.skillfx) {
+    font-size: 11px;
+  }
+  #skill .skillfx,
+  #skill .meteor {
+    width: 31%;
+    height: 52%;
+  }
+  .terrain b {
+    font-size: 15px;
+    letter-spacing: 0.01em;
+  }
+  .terrain svg {
+    height: 13px;
+    width: 13px;
+  }
+}
+/* Wide phones and tablets have room for a single level of navigation. */
+@media (min-width: 550px) and (orientation: landscape) and (max-width: 1100px),
+  (min-width: 550px) and (max-height: 540px),
+  (min-width: 550px) and (orientation: landscape) and (any-pointer: coarse) {
+  body {
+    --gutter: clamp(9px, 2vw, 24px);
+    --head: calc(clamp(46px, 10svh, 66px) + env(safe-area-inset-top));
+    --nav: 0px;
+    --dock: calc(clamp(62px, 14svh, 96px) + env(safe-area-inset-bottom));
+  }
+  nav {
+    position: static;
+    transform: none;
+    background: none;
+    border: 0;
+    height: 100%;
+    width: auto;
+    padding: 0;
+    flex: 1;
+    max-width: 510px;
+  }
+  nav button {
+    font-size: clamp(14px, 1.8vw, 17px);
+    padding-inline: 6px;
+    flex: auto;
+  }
+  #brand {
+    font-size: 18px;
+  }
+  .hangar {
+    --side: clamp(132px, 23vw, 264px);
+    --stage: max(243px, calc(100svh - var(--head) - var(--dock) - 8px));
+    grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+    grid-template-rows: var(--stage);
+    padding-bottom: 8px;
+  }
+  .hangar aside:is(.right, .left) {
+    grid-row: 1 !important;
+    max-height: 520px;
+  }
+  #view {
+    grid-column: 2;
+  }
+  .hangar .right {
+    grid-column: 3;
+  }
+  .studio {
+    height: 100%;
+  }
+  .identity .name {
+    margin-top: clamp(2px, 2svh, 20px);
+    font-size: clamp(23px, 6svh, 36px);
+  }
+  .under {
+    margin-bottom: clamp(0px, 1svh, 12px);
+  }
+  .partlist {
+    gap: 3px;
+  }
+  .part b {
+    font-size: 14px;
+  }
+  .part small {
+    font-size: 10px;
+  }
+  .section h2 {
+    font-size: 18px;
+  }
+  #stats {
+    padding-bottom: 10px;
+  }
+  .stat > div:first-child {
+    font-size: 14px;
+  }
+  .stat strong {
+    font-size: 16px;
+  }
+  .track {
+    height: 5px;
+    margin-top: 4px;
+  }
+  #skill {
+    min-height: 67px;
+  }
+  #skill b {
+    font-size: 18px;
+  }
+  #skill > span:not(.skillfx) {
+    font-size: 12px;
+  }
+  .footer-inner {
+    grid-template-columns: minmax(0, 1fr) clamp(48px, 10svh, 74px) minmax(156px, 24vw);
+    grid-template-rows: 1fr;
+  }
+  #grounds {
+    grid-column: 1;
+  }
+  .footer-inner .primary {
+    font-size: clamp(18px, 2.8vw, 25px);
+    gap: 8px;
+  }
+  .terrain b {
+    font-size: 18px;
+  }
+}
+@media (min-width: 550px) and (max-width: 979px) and (orientation: landscape) {
+  nav button svg,
+  .part svg {
+    display: none;
+  }
+  .under .thin {
+    padding: 0;
+  }
+  .under .thin span {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .section h2 {
+    font-size: 16px;
+  }
+  .part b {
+    font: 600 15px/1 var(--cond);
+  }
+  #skill small {
+    font-size: 10px;
+  }
+  #brand {
+    font-size: 16px;
+  }
+}
+@media (min-width: 550px) and (max-width: 729px) and (orientation: landscape) {
+  #brand {
+    font-size: 0;
+  }
+  #brand img {
+    width: 25px;
+  }
+  .utility button,
+  .utility button:last-child {
+    width: 39px;
+  }
+  .utility .wallet {
+    max-width: 80px;
+  }
+  .utility .wallet svg {
+    display: none;
+  }
+  nav button {
+    padding-inline: 2px;
+  }
+  #matchup {
+    font-size: 13px;
+    gap: 3px;
+  }
+  #matchup svg {
+    width: 13px;
+  }
+  #skill .meteor,
+  #skill .skillfx {
+    width: 30%;
+    height: 52%;
+  }
+  .part small {
+    font-size: 9px;
+  }
+  .part b {
+    font-size: 14px;
+  }
+  .section h2 {
+    font-size: 15px;
+  }
+  .section .icon {
+    width: 36px;
+  }
+  .under {
+    gap: 2px;
+  }
+  .under .thin,
+  .under .palette {
+    min-width: 38px;
+  }
+  #paints button:before {
+    height: 16px;
+    width: 16px;
+  }
+  #paints button[aria-pressed='true']:after {
+    height: 19px;
+    width: 19px;
+  }
+  .terrain b {
+    font-size: 15px;
+  }
+}
+@media (min-width: 550px) and (orientation: landscape) and (max-height: 399px) {
+  .hangar .section,
+  .section .icon {
+    height: 39px;
+    min-height: 39px;
+  }
+  .partlist {
+    gap: 2px;
+  }
+  .identity .name {
+    margin-top: 1px;
+    min-height: 31px;
+  }
+  #matchup {
+    min-height: 30px;
+  }
+  .under {
+    margin-bottom: 0;
+  }
+  #skill {
+    min-height: 62px;
+  }
+  #skill b {
+    margin: 2px 0;
+  }
+  #stats {
+    padding-bottom: 7px;
+  }
+}
+@media (min-width: 550px) and (orientation: landscape) and (max-height: 358px) {
+  body {
+    --head: calc(40px + env(safe-area-inset-top));
+    --dock: calc(56px + env(safe-area-inset-bottom));
+  }
+  .utility button,
+  .utility button:last-child {
+    height: 38px;
+  }
+  .hangar {
+    --stage: max(220px, calc(100svh - var(--head) - var(--dock) - 4px));
+    padding-bottom: 4px;
+  }
+  .hangar .section,
+  .section .icon {
+    height: 33px;
+    min-height: 33px;
+  }
+  .stat > div:first-child {
+    font-size: 13px;
+  }
+  .stat strong {
+    font-size: 14px;
+  }
+  .track {
+    height: 4px;
+    margin-top: 3px;
+  }
+  #skill {
+    min-height: 54px;
+  }
+  #skill b {
+    font-size: 16px;
+  }
+  #home footer {
+    padding-block: 5px calc(5px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Browser dialogs retain native focus trapping and scrolling. Keep Close in view. */
+@media (max-width: 1100px), (max-height: 540px), (any-pointer: coarse) {
+  #dialog {
+    --sheet-gap: 16px;
+    --sheet-top: 52px;
+    --sheet-edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    margin: auto;
+    max-width: calc(100% - var(--sheet-edge) * 2);
+    max-height: calc(100dvh - 2 * max(10px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+    padding: 0 var(--sheet-gap) var(--sheet-gap);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: calc(var(--sheet-top) + 8px);
+  }
+  #dialog .topline:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #18202d;
+    margin: 0 calc(-1 * var(--sheet-gap)) 12px;
+    padding: 0 var(--sheet-gap);
+    min-height: var(--sheet-top);
+    border-bottom: 1px solid #ffffff17;
+  }
+  #dialog .topline .icon {
+    margin-right: -8px;
+  }
+  #dialog .icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  #dialog h2 {
+    font-size: 22px;
+  }
+  #dialog :is(.tabs button, .difficulty button, .career-tabs button, .thin, .paint-grid button) {
+    min-height: 44px;
+  }
+  #dialog form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #dialog input {
+    min-width: 0;
+    max-width: 100%;
+    user-select: text;
+  }
+  #dialog .display-part .icon {
+    height: 100%;
+  }
+  #dialog .part-label h3 {
+    font-size: 19px;
+  }
+  #dialog .part-label b {
+    white-space: nowrap;
+  }
+  #dialog summary {
+    padding: 9px 0;
+    cursor: pointer;
+  }
+  #dialog .tabs,
+  #dialog .career-tabs {
+    position: sticky;
+    top: var(--sheet-top);
+    z-index: 2;
+    background: #18202d;
+    padding: 8px var(--sheet-gap);
+    margin: -12px calc(-1 * var(--sheet-gap)) 12px;
+    box-shadow: 0 4px 8px #080a1030;
+  }
+  #dialog:is(.workshop, .career) {
+    scroll-padding-top: calc(var(--sheet-top) + 66px);
+  }
+  #dialog .difficulty {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #dialog .difficulty-heading {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #dialog .bots button {
+    min-width: 0;
+  }
+  #dialog .world-select {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #dialog .world-select button {
+    height: auto;
+    min-height: 54px;
+    font-size: 15px;
+    gap: 2px;
+  }
+  #dialog .mode {
+    min-height: 72px;
+    padding: 5px 10px;
+    margin: 8px 0 0;
+  }
+  #dialog .mode[data-act='play'] {
+    border-color: #e17a43;
+    background: linear-gradient(120deg, #3d2318, #251d1c);
+  }
+  #dialog .mode b {
+    font-size: 19px;
+  }
+  #dialog .mode span {
+    font-size: 14px;
+  }
+  #dialog .shelf {
+    grid-template-columns: repeat(auto-fill, minmax(min(43%, 140px), 1fr));
+  }
+  #dialog .saved b {
+    font-size: 18px;
+  }
+  #dialog .saved button:first-child {
+    padding: 8% 4%;
+  }
+  #dialog .saved img {
+    max-height: 95px;
+    object-fit: contain;
+  }
+  #dialog .saved .icon {
+    background: #0b121cdc;
+    border-radius: 0 6px 0 8px;
+  }
+  #dialog .history small,
+  #dialog .balance small {
+    white-space: normal;
+  }
+  #dialog .history > div {
+    min-width: 0;
+  }
+  #dialog .balance {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #dialog .quest small {
+    margin-top: 3px;
+  }
+  #dialog .prize svg {
+    width: 17px;
+  }
+  #dialog .ability-card {
+    min-width: 0;
+  }
+  #dialog .ability-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (any-pointer: coarse) {
+  #dialog.skills-modal kbd {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  #dialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding-bottom: calc(var(--sheet-gap) + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(144deg, #18202d, #0e131d 90%);
+  }
+  #dialog::backdrop {
+    background: #03050bc9;
+    backdrop-filter: blur(4px);
+  }
+  #dialog :is(.tabs button, .career-tabs button) {
+    font-size: 16px;
+  }
+  #dialog .paint-grid {
+    gap: 8px;
+  }
+  #dialog .champion {
+    height: 90px;
+  }
+  #dialog .tree {
+    margin-block: 12px;
+  }
+  #dialog p {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-block: 9px 12px;
+  }
+  #dialog .difficulty-heading {
+    font-size: 16px;
+  }
+  #dialog .strategy,
+  #dialog .field-guide {
+    margin-block: 8px 12px;
+    font-size: 14px;
+  }
+  #dialog .bots {
+    margin-bottom: 12px;
+  }
+  #dialog .bots img {
+    height: 40px;
+  }
+  #dialog .ability-card > span {
+    font-size: 14px;
+  }
+  #dialog .mode svg:first-child {
+    width: 23px;
+    height: 23px;
+  }
+  #dialog .summary-row strong {
+    font-size: 15px;
+  }
+  #dialog .quest small {
+    display: block;
+    float: none;
+  }
+}
+@media (max-width: 359px) {
+  #dialog {
+    --sheet-gap: 12px;
+  }
+  #dialog .tabs button {
+    gap: 3px;
+    font-size: 14px;
+  }
+  #dialog .paint-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #dialog .ability-options {
+    grid-template-columns: 1fr;
+  }
+  #dialog .world-select button {
+    font-size: 14px;
+  }
+  #dialog .champion img {
+    width: 32%;
+  }
+  #dialog .champion h3 {
+    font-size: 22px;
+  }
+  #dialog .history small {
+    font-size: 11px;
+  }
+  #dialog .career-tabs {
+    gap: 2px;
+  }
+  #dialog .career-tabs button {
+    font-size: 14px;
+  }
+  #dialog .tree small {
+    letter-spacing: 0.025em;
+  }
+}
+@media (min-width: 680px) and (max-height: 540px) and (orientation: landscape) {
+  #dialog {
+    --sheet-gap: 12px;
+    --sheet-top: 46px;
+  }
+  #dialog.workshop,
+  #dialog.arena-menu {
+    width: 760px;
+  }
+  #dialog .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dialog .tabs {
+    padding-bottom: 4px;
+  }
+  #dialog .display-part {
+    height: 110px;
+  }
+  #dialog.arena-menu[open] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  #dialog.arena-menu > .topline {
+    grid-column: 1/-1;
+  }
+  #dialog .topline + p {
+    margin-top: 0;
+  }
+  #dialog.arena-menu .bots {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    margin-bottom: 10px;
+  }
+  #dialog.arena-menu .world-select {
+    grid-column: 2;
+    grid-row: 2/4;
+  }
+  #dialog.arena-menu .field-guide {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  #dialog .difficulty-heading {
+    grid-column: 1;
+    grid-row: 5;
+  }
+  #dialog .difficulty {
+    grid-column: 1;
+    grid-row: 6;
+  }
+  #dialog .strategy {
+    grid-column: 1;
+    grid-row: 7;
+  }
+  #dialog .mode[data-act='play'] {
+    grid-column: 2;
+    grid-row: 5 / 7;
+  }
+  #dialog .mode[data-act='series'] {
+    grid-column: 2;
+    grid-row: 7;
+  }
+  #dialog .mode {
+    min-height: 62px;
+    margin: 4px 0;
+  }
+  #dialog .mode b {
+    font-size: 17px;
+  }
+  #dialog .mode span {
+    margin: 0;
+  }
+  #dialog .bots img {
+    height: 35px;
+  }
+  #dialog .difficulty-heading {
+    font-size: 16px;
+  }
+  #dialog .difficulty-heading span {
+    font-size: 12px;
+  }
+  #dialog .field-guide {
+    font-size: 13px;
+  }
+}

@@ -1,3 +1,4 @@
+import { joystick, stickMarkup, touchLayout } from './touch.js'
 import { worldName, worlds } from './environments.js'
 import { recorder, replayPose } from './replay.js'
 import { damageInfo } from './damage.js'
@@ -24,6 +25,10 @@ const slots = {
   Digit3: 'special',
 }
 const $ = (x) => document.querySelector(x)
+function text(el, value) {
+  const next = String(value)
+  if (el.textContent !== next) el.textContent = next
+}
 export function battleScreen({
   player,
   id,
@@ -41,6 +46,8 @@ export function battleScreen({
   reward,
   memory,
   modify,
+  stickRight,
+  rememberSide,
 }) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)')
   const stage = getStage(),
@@ -57,6 +64,7 @@ export function battleScreen({
     spent,
     swapping = false,
     hold = null,
+    aimPointer = null,
     route = null,
     time = 0,
     stamp = 0,
@@ -75,6 +83,30 @@ export function battleScreen({
   )
   const keys = new Set(),
     pName = esc(player.name)
+  const touch = matchMedia(touchLayout)
+  const stick = joystick(root, on, () => {
+    if (screen !== 'run') return false
+    selectRoute(null)
+    clearAim()
+    return true
+  })
+  function clearAim() {
+    hold = aimPointer = null
+  }
+  function resetInput() {
+    keys.clear()
+    clearAim()
+    clearGesture()
+    stick.cancel()
+  }
+  function layout() {
+    root.classList.toggle('touch', touch.matches)
+    root.classList.toggle('stick-right', stickRight)
+    resetInput()
+  }
+  layout()
+  on(touch, 'change', layout)
+  on(window, 'resize', resetInput)
   const btn = (act, txt, style = 'thin') => `<button class="${style}" data-do="${act}">${txt}</button>`
   const roundName = () =>
     match?.label ?? (series ? `Tur ${id + 1}/3 &nbsp; · &nbsp; ${score[0]} – ${score[1]}` : 'Hızlı maç')
@@ -101,9 +133,7 @@ export function battleScreen({
     if (!['run', 'ready'].includes(screen)) return
     if (act === 'camera') {
       view.toggle(!view.enabled)
-      hold = null
-      keys.clear()
-      clearGesture()
+      resetInput()
       cameraHud()
       show(view.enabled ? 'Serbest kamera' : 'Sabit kamera')
     } else if (act === 'center') view.reset()
@@ -113,7 +143,8 @@ export function battleScreen({
     if (screen !== 'run' && screen !== 'ready') return
     route = route === next ? null : next
     if (route) {
-      hold = null
+      clearAim()
+      stick.cancel()
       if (!view.enabled) keys.clear()
     }
     paintRoutes(route)
@@ -156,16 +187,14 @@ export function battleScreen({
     $('#hud [data-do=pause]').ariaLabel = 'Duraklat'
     screen = 'ready'
     route = null
-    clearGesture()
+    resetInput()
     cameraHud()
-    keys.clear()
-    hold = null
     remaining = 0
     stamp = 0
     show(bot.note ? bot.name + ' · ' + bot.note : '', 2.6)
     readyState = `${routeButtons(icon)}<div class="foot playpanel"><div><small>${roundName()}</small><strong><span class="fixed-text">Yön seçmek için arenaya dokun</span><span class="free-text">Kamerayı sürükle, sonra fırlat</span></strong></div>${btn('launch', `Fırlat ${icon('ChevronsRight')}`, 'primary')}</div>`
     panel.innerHTML = readyState
-    if (world) $('#weather').textContent = duel.field.text
+    if (world) text($('#weather'), duel.field.text)
     stage.draw(duel, 0)
   }
   function launch(pos) {
@@ -183,11 +212,11 @@ export function battleScreen({
           slot,
           m,
         ]) => `<button data-do="${slot}" class="action ${slot}" title="${m.desc}" aria-label="${m.name} · ${m.cost} enerji">
-      ${icon(m.icon)}<span><b>${m.name}</b><small>${icon('Zap')} ${m.cost} <i></i></small></span><kbd>${shortcuts[slot]}</kbd>
+      ${icon(m.icon)}<span><b class="${m.name.length > 8 ? 'long' : ''}">${m.name}</b><small>${icon('Zap')} ${m.cost} <i></i></small></span><kbd>${shortcuts[slot]}</kbd>
     </button>`,
       )
       .join('')
-    panel.innerHTML = `${routeButtons(icon)}<div class="deck">
+    panel.innerHTML = `${routeButtons(icon)}<div class="deck">${stickMarkup}
       <div class="meter"><b>${icon('Zap')}Yetenek enerjisi</b><div role="meter" aria-label="Yetenek enerjisi" aria-valuemin="0" aria-valuemax="${chargeRules.max}" class="segments"><div></div></div><strong><span id="charge-val"></span> / ${chargeRules.max}</strong><em id="charge-gain"></em></div>
       <div class="actions">${controls}</div>
       </div>
@@ -239,16 +268,15 @@ export function battleScreen({
           '--wait',
           (delay && p.recovery ? Math.min(100, (100 * delay) / p.recovery) : 0) + '%',
         )
-        el.querySelector('i').textContent = active
-          ? 'Aktif'
-          : delay
-            ? (Math.ceil(delay * 10) / 10).toFixed(1).replace('.', ',') + ' sn'
-            : ''
+        text(
+          el.querySelector('i'),
+          active ? 'Aktif' : delay ? (Math.ceil(delay * 10) / 10).toFixed(1).replace('.', ',') + ' sn' : '',
+        )
       }
     }
-    if (world) $('#weather').textContent = duel.field.text
+    if (world) text($('#weather'), duel.field.text)
     const sec = Math.max(0, 90 - Math.floor(duel.time))
-    $('#seconds').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
+    text($('#seconds'), Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'))
     ;[duel.a, duel.b].forEach((p, i) => {
       const bars = $('#parts' + i).children
       p.hp.forEach((v, j) => {
@@ -261,11 +289,11 @@ export function battleScreen({
         bar.style.color = v <= 50 ? '#ff6553' : v < 75 ? '#ffc949' : '#93dece'
       })
       showMotion(p, i === 0 ? duel.b : duel.a, i)
-      $('#charge' + i).textContent = p.charge
-      $('#e' + i).textContent = Math.ceil(p.energy)
+      text($('#charge' + i), p.charge)
+      text($('#e' + i), Math.ceil(p.energy))
       const rpm = $('#rpm' + i)
-      rpm.textContent = p.rpm
-      rpm.parentNode.dataset.flow = p.flow ?? ''
+      text(rpm, p.rpm)
+      if (rpm.parentNode.dataset.flow !== (p.flow ?? '')) rpm.parentNode.dataset.flow = p.flow ?? ''
       const fill = $('#p' + i),
         echo = $('#loss' + i)
       const previous = parseFloat(fill.style.width) || 100
@@ -292,28 +320,27 @@ export function battleScreen({
     ${types.map((t, i) => `<div>${showValue(duel.a, i)}<span>${t}<small>${damageInfo[i]}</small></span>${showValue(duel.b, i)}</div>`).join('')}
     <p>Yarı sağlamlıkta zayıflarsın. İki parçan kırıldıktan sonra kritik darbe alırsan parçalanırsın.</p></details>`
   }
+  const sideLabel = () => 'Joystick ' + (stickRight ? 'sağda' : 'solda') + ' · Yer değiştir'
   function pause(guide = false) {
-    if (screen !== 'run' && screen !== 'ready') return
+    if (screen !== 'run' && screen !== 'ready' && !(screen === 'pause' && guide)) return
     screen = 'pause'
-    clearGesture()
+    resetInput()
     show('')
     stopSpin()
-    keys.clear()
-    hold = null
     if (guide) {
       panel.innerHTML = `<div class="veil"><div class="result guide">${comboGuide}${tactics}${btn('resume', 'Devam et ' + icon('Play'), 'primary')}</div></div>`
       return
     }
-    panel.innerHTML = `<div class="veil"><div class="result"><h2>Maç duraklatıldı</h2>${damageReport()}${world ? `<p>${worlds[world].name} · ${worlds[world].info}</p>` : ''}<p>Temel enerji kazancı çarpışmada 20, duvardan sekmede 5 puandır.</p><div class="pause-skills">${Object.entries(
+    panel.innerHTML = `<div class="veil"><div class="result"><h2>Maç duraklatıldı</h2>${touch.matches ? `<p>Joystick ile yön ver, diğer elinle hamle yap. Çubuğu bırakınca otomatik takip başlar.</p>${btn('side', icon('Move') + sideLabel())}${btn('guide', 'Hareket ve kombo rehberi')}` : ''}${damageReport()}${world ? `<p>${worlds[world].name} · ${worlds[world].info}</p>` : ''}<p>Temel enerji kazancı çarpışmada 20, duvardan sekmede 5 puandır.</p><div class="pause-skills">${Object.entries(
       duel.a.set,
     )
       .map(
         ([slot, m]) =>
-          `<div class="${slot}"><b>${shortcuts[slot]} · ${m.name} · ${m.cost}</b>${m.desc}</div>`,
+          `<div class="${slot}"><b>${touch.matches ? '' : shortcuts[slot] + ' · '}${m.name} · ${m.cost}</b>${m.desc}</div>`,
       )
       .join(
         '',
-      )}</div><p>C ile kamerayı değiştir. Serbest kamerada sürükleyerek dön, iki parmakla veya tekerlekle yakınlaş, R ile ortala.</p>${btn('resume', 'Devam et ' + icon('Play'), 'primary')}${btn('sound', isMuted() ? 'Sesi aç' : 'Sesi kapat')}${btn('home', 'Atölyeye dön')}</div></div>`
+      )}</div><p>${touch.matches ? 'Kamera simgesine dokun. Tek parmakla döndür, iki parmakla yakınlaş veya kaydır.' : 'C ile kamerayı değiştir. Serbest kamerada sürükleyerek dön, iki parmakla veya tekerlekle yakınlaş, R ile ortala.'}</p>${btn('resume', 'Devam et ' + icon('Play'), 'primary')}${btn('sound', isMuted() ? 'Sesi aç' : 'Sesi kapat')}${btn('home', 'Atölyeye dön')}</div></div>`
   }
   function resume() {
     if (screen !== 'pause') return
@@ -359,8 +386,7 @@ export function battleScreen({
     root.classList.remove('review')
     const { winner, reason } = duel.result
     if (winner && updateScore) score[winner === 1 ? 0 : 1]++
-    hold = null
-    keys.clear()
+    resetInput()
     screen = 'end'
     show('')
     const last = !series || id === 2
@@ -541,9 +567,11 @@ export function battleScreen({
     if (screen === 'run') {
       remaining += dt * (slowdown > 0 ? 0.37 : 1)
       slowdown = Math.max(0, slowdown - dt)
+      const vector = stick.read()
+      const steering = vector && view.direction(vector.x, vector.z)
       while (remaining >= 1 / 120 && !duel.result) {
         const prior = duel.events.length
-        duel.step(1 / 120, route ? { mode: route } : view.enabled ? null : input())
+        duel.step(1 / 120, steering ?? (route ? { mode: route } : view.enabled ? null : input()))
         tape.record(duel, prior)
         remaining -= 1 / 120
       }
@@ -560,6 +588,7 @@ export function battleScreen({
           arena: worldName(world, terrains[id].name),
           mode: series ? 'Üçlü seri' : 'Hızlı maç',
         })
+        resetInput()
         screen = 'slow'
         time = duel.a.shattered || duel.b.shattered ? 1.28 : 0.82
         show(duel.result.reason === 'Arena dışı' ? 'Bitirici vuruş · Arena dışı' : duel.result.reason)
@@ -567,9 +596,28 @@ export function battleScreen({
     } else if (screen === 'slow' && (time -= dt) <= 0) finish()
     if (screen !== 'pause' && screen !== 'end') stage.draw(duel, dt, hold)
   }
+  // A second finger rarely gets a compatibility click. Resolve combat at
+  // contact time, including the 300 ms shield window. Preserve keyboard,
+  // assistive technology and mouse clicks, also on hybrid devices.
+  const press = new WeakSet()
+  on(root, 'pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || e.button !== 0) return
+    const button = e.target.closest('.action, [data-route]')
+    if (!button) return
+    press.add(button)
+    e.preventDefault()
+    if (button.dataset.route) {
+      sound()
+      selectRoute(button.dataset.route)
+    } else cast(button.dataset.do)
+  })
+  on(root, 'contextmenu', (e) => {
+    if (e.target.closest('#field, .deck, .routes')) e.preventDefault()
+  })
   on(root, 'click', (e) => {
     const b = e.target.closest('[data-do]')
     if (!b) return
+    if (press.delete(b) && e.detail && e.pointerType !== 'mouse') return
     if (b.dataset.do !== 'launch' && !b.classList.contains('action')) sound()
     switch (b.dataset.do) {
       case 'career':
@@ -616,6 +664,12 @@ export function battleScreen({
         if (screen === 'pause') resume()
         else pause()
         break
+      case 'side':
+        stickRight = !stickRight
+        rememberSide(stickRight)
+        layout()
+        b.innerHTML = icon('Move') + sideLabel()
+        break
       case 'sound':
         toggleSound()
         b.textContent = isMuted() ? 'Sesi aç' : 'Sesi kapat'
@@ -652,7 +706,8 @@ export function battleScreen({
     }
   })
   on(stage.canvas, 'pointerdown', (e) => {
-    if (view.enabled || !['run', 'ready'].includes(screen)) return
+    if (view.enabled || aimPointer !== null || stick.read() || !['run', 'ready'].includes(screen)) return
+    aimPointer = e.pointerId
     e.preventDefault()
     stage.canvas.setPointerCapture(e.pointerId)
     selectRoute(null)
@@ -660,11 +715,22 @@ export function battleScreen({
     if (screen === 'ready') launch(hold)
   })
   on(stage.canvas, 'pointermove', (e) => {
-    if (hold && !view.enabled) hold = view.target(e)
+    if (e.pointerId === aimPointer && hold && !view.enabled) hold = view.target(e)
   })
-  on(stage.canvas, 'lostpointercapture', () => (hold = null))
-  on(window, 'blur', () => {
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    on(stage.canvas, name, (e) => {
+      if (e.pointerId === aimPointer) clearAim()
+    })
+  }
+  function interrupt() {
+    resetInput()
     if (screen === 'run') pause()
+    stamp = 0
+  }
+  on(window, 'blur', interrupt)
+  on(window, 'pagehide', interrupt)
+  on(document, 'visibilitychange', () => {
+    if (document.hidden) interrupt()
   })
   on(window, 'keydown', (e) => {
     if (screen === 'review') {
@@ -706,9 +772,10 @@ export function battleScreen({
     frame,
     stop() {
       stopSpin()
+      resetInput()
       listeners.abort()
       view.toggle(false)
-      root.classList.remove('free', 'review')
+      root.classList.remove('free', 'review', 'stick-right', 'touch')
       $('#camera-bar').replaceChildren()
       root.querySelector('#field').replaceChildren()
       panel.replaceChildren()

@@ -151,5 +151,5 @@ export const comboFactor = (p) =>
         : p.combo === 'Yan darbe'
           ? 1.2
           : 1
-export const comboGuide = `<h3>Yeni hamleler</h3><p>B · Aldat (10) ile rakibi kalkan açmaya zorla. V · Kırıcı (35) bir saniye sonra kalkana ve Çapa’ya işler. Hazırlık sırasında darbe alırsa iptal olur. Shift · Kaçın (15) ile 0,32 saniye yana sıçra. İlk 0,2 saniyedeki isabeti atlatırsan 2,5 saniye +%20 devir kazanırsın.</p>
-<h3>Kombo rehberi</h3><p>Tam turdan sonra Q ile Girdap (+%30 hasar), altın kalkandan sonra 1,5 sn içinde Q ile İntikam (+%45), Kaçın’dan sonra 1,6 sn içinde Savur ile Yan darbe (+%20 hasar, +%50 itiş) yap. Merkezi 5 sn tutup özel hamle kullanırsan Yıldız patlaması (+%60) açılır. En fazla 4 sn arayla üç isabet, 3 sn boyunca +%20 vuruş gücü verir.</p>`
+export const comboGuide = `<h3>Yeni hamleler</h3><p><span class="key-hint">B · </span>Aldat (10) ile rakibi kalkan açmaya zorla. <span class="key-hint">V · </span>Kırıcı (35) bir saniye sonra kalkana ve Çapa’ya işler. Hazırlık sırasında darbe alırsa iptal olur. <span class="key-hint">Shift · </span>Kaçın (15) ile 0,32 saniye yana sıçra. İlk 0,2 saniyedeki isabeti atlatırsan 2,5 saniye +%20 devir kazanırsın.</p>
+<h3>Kombo rehberi</h3><p>Tam turdan sonra saldırı tuşuyla Girdap (+%30 hasar), altın kalkandan sonra 1,5 sn içinde saldırı tuşuyla İntikam (+%45), Kaçın’dan sonra 1,6 sn içinde Savur ile Yan darbe (+%20 hasar, +%50 itiş) yap. Merkezi 5 sn tutup özel hamle kullanırsan Yıldız patlaması (+%60) açılır. En fazla 4 sn arayla üç isabet, 3 sn boyunca +%20 vuruş gücü verir.</p>`

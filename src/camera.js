@@ -23,9 +23,17 @@ export function arenaCamera() {
     enabled = value
     reset()
   }
+  function direction(dx, dz) {
+    if (!enabled) return { x: dx, z: dz }
+    return {
+      x: Math.cos(angle) * dx + Math.sin(angle) * dz,
+      z: Math.cos(angle) * dz - Math.sin(angle) * dx,
+    }
+  }
   function pan(dx, dz) {
-    center.x += Math.cos(angle) * dx + Math.sin(angle) * dz
-    center.z += Math.cos(angle) * dz - Math.sin(angle) * dx
+    const step = direction(dx, dz)
+    center.x += step.x
+    center.z += step.z
     const length = Math.hypot(center.x, center.z)
     if (length > 6.6) {
       center.x *= 6.6 / length
@@ -87,6 +95,10 @@ export function arenaCamera() {
     toggle,
     reset,
     pan,
+    direction,
+    get panScale() {
+      return factor
+    },
     orbit,
     dolly,
     stereo,
@@ -107,7 +119,7 @@ export function cameraInput(view, canvas, on, active) {
     pointers.clear()
   }
   function drag(dx, dy) {
-    const k = 15 / Math.min(canvas.clientWidth, canvas.clientHeight)
+    const k = (15 * view.panScale) / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight))
     view.pan(-dx * k, -dy * k)
   }
   on(canvas, 'pointerdown', (e) => {
