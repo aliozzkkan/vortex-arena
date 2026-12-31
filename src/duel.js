@@ -1,3 +1,4 @@
+import { damaged, stress } from './damage.js'
 import { combatState, prepare, tickCombat, dodgeContact, registerHit, comboFactor } from './tactics.js'
 import { botLevel, protectedTop, interceptAngle } from './strategy.js'
 import {
@@ -37,6 +38,7 @@ export const canCast = (p, slot) =>
   p.energy > 0 &&
   !p.out
 function gain(p, amount) {
+  if (damaged(p, 3)) amount = Math.round(amount * 0.75)
   const before = p.charge
   p.charge = Math.min(chargeRules.max, before + amount)
   return p.charge - before
@@ -44,6 +46,7 @@ function gain(p, amount) {
 const baseSpin = (speed, energy) => 1.85 * (6 + energy * 0.01 * (13 + speed * 0.13))
 export const launchRPM = (speed) => Math.round((baseSpin(speed, 100) * 30) / Math.PI)
 export const spinRate = (p) =>
+  (damaged(p, 1) ? 0.85 : 1) *
   speedFactor(p) *
   baseSpin(p.speed, p.energy) *
   (p.active === 'ring' ? 1.27 : p.chasing ? 1.12 : 1) *
@@ -57,6 +60,8 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       ...s,
       ...motionState(),
       ...combatState(),
+      hp: [100, 100, 100, 100, 100],
+      shattered: false,
       fit,
       x: -3.15 * sign,
       z: 1.9 * sign,
@@ -341,6 +346,11 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       p.vz *= drag
     } else {
       const desired = steering(p, q, controls, state.time, seed, dt, state.events)
+      if (damaged(p, 4) && !p.chasing) {
+        const wobble = 0.32 * Math.sin(state.time * 12) * grip
+        desired.tx += wobble
+        desired.tz -= wobble
+      }
       const chasing = p.chasing
       const shoulder = Math.max(0, d - 4.52)
       const gravity = (1.18 + p.bal * 0.011 + shoulder * shoulder * 4.6) * grip
@@ -586,6 +596,12 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
         shield.parries++
       }
     }
+    let critical = false
+    if (contact && !ejected) {
+      const critA = stress(a, b, ba.damage, state.hits, guarding(a))
+      const critB = stress(b, a, ab.damage, state.hits, guarding(b))
+      critical = critA || critB
+    }
     receive(a, ba, -1)
     receive(b, ab, 1)
     if (contact) {
@@ -597,6 +613,7 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
       if (ejected) finish(ejected)
       state.events.push({
         kind: 'hit',
+        critical,
         shield,
         reflected,
         parried,
@@ -644,9 +661,11 @@ export function newDuel(ids, enemy, ground, seed = 1, levels = {}, loadouts = []
           ? 'Çift eleme'
           : a.out || b.out
             ? 'Arena dışı'
-            : won || lost
-              ? 'Dönüş durdu'
-              : 'Süre doldu'
+            : a.shattered || b.shattered
+              ? 'Parçalanma'
+              : won || lost
+                ? 'Dönüş durdu'
+                : 'Süre doldu'
       state.result = { winner, reason }
     }
   }

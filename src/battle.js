@@ -1,3 +1,5 @@
+import { recorder } from './replay.js'
+import { damageInfo } from './damage.js'
 import { comboGuide } from './tactics.js'
 import { botLevel, minds, adapt } from './strategy.js'
 import { cameraInput } from './camera.js'
@@ -40,7 +42,9 @@ export function battleScreen({
     root = $('#battle'),
     info = $('#battle-info'),
     panel = $('#match')
-  let duel,
+  let tape,
+    replayIndex,
+    duel,
     bot,
     screen,
     score,
@@ -115,6 +119,7 @@ export function battleScreen({
     round()
   }
   function round() {
+    tape = recorder()
     bot = adapt(opponentFor(botId, id, palette(player)[0]), memory, botLevel(profile.wins, difficulty))
     slowdown = 0
     earned = 0
@@ -135,7 +140,7 @@ export function battleScreen({
       <span class="tach"><span id="rpm${i}">${p.rpm}</span> dev/dk</span>
       <small title="${p.fit.toLocaleString('tr-TR')} uyum">${i ? 'Sv. ' + p.level : 'Sen'} · ${p.skill.name}</small>
       <em class="mini-charge">${icon('Zap')}<span id="charge${i}">0</span></em>
-      </div><span class="motion-state" id="move${i}"></span></div>`
+      </div><div class="integrity" id="parts${i}">${types.map((t) => `<i title="${t}"></i>`).join('')}</div><span class="motion-state" id="move${i}"></span></div>`
     $('#hud').innerHTML =
       `${btn('exit', icon('ArrowLeft'), 'icon')}${head(player, duel.a, 0)}<div class="clock"><b id="seconds">1:30</b><small>${terrains[id].name}</small></div>${head(bot, duel.b, 1)}${btn('pause', icon('Pause'), 'icon')}`
     $('#hud [data-do=exit]').ariaLabel = 'Atölyeye dön'
@@ -222,6 +227,16 @@ export function battleScreen({
     const sec = Math.max(0, 90 - Math.floor(duel.time))
     $('#seconds').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
     ;[duel.a, duel.b].forEach((p, i) => {
+      const bars = $('#parts' + i).children
+      p.hp.forEach((v, j) => {
+        const value = Math.ceil(v),
+          bar = bars[j]
+        if (bar.dataset.value === String(value)) return
+        bar.dataset.value = value
+        bar.style.setProperty('--health', value + '%')
+        bar.title = types[j] + ' · %' + value + (v <= 50 ? ' · ' + damageInfo[j] : '')
+        bar.style.color = v <= 50 ? '#ff6553' : v < 75 ? '#ffc949' : '#93dece'
+      })
       showMotion(p, i === 0 ? duel.b : duel.a, i)
       $('#charge' + i).textContent = p.charge
       $('#e' + i).textContent = Math.ceil(p.energy)
@@ -266,7 +281,28 @@ export function battleScreen({
     stamp = 0
     playHud()
   }
+  function review() {
+    screen = 'review'
+    root.classList.add('review')
+    replayIndex = -1
+    time = tape.frames[0].time
+    stage.setup($('#field'), id, [player, bot])
+    panel.innerHTML = `<div class="review-controls"><small>SON DARBE · ½×</small>${btn('skip', 'Sonuca dön')}</div>`
+  }
+  function playReview(dt) {
+    const frames = tape.frames
+    time += dt * 0.5
+    while (replayIndex + 1 < frames.length && frames[replayIndex + 1].time <= time) {
+      for (const e of frames[++replayIndex].events) {
+        stage.burst(e)
+        impact({ ...e, x: 0 })
+      }
+    }
+    stage.draw(frames[replayIndex], dt * 0.5, null, true)
+    if (time >= frames.at(-1).time + 0.82) finish(false)
+  }
   function finish(updateScore = true) {
+    root.classList.remove('review')
     const { winner, reason } = duel.result
     if (winner && updateScore) score[winner === 1 ? 0 : 1]++
     hold = null
@@ -303,6 +339,7 @@ export function battleScreen({
   <div class="motion-summary"><span>Merkez<b>${duel.a.centerTime.toFixed(1).replace('.', ',')} sn</b></span><span>Tam tur<b>${duel.a.laps}</b></span><span>Sapan vuruşu<b>${duel.a.launches}</b></span></div>
   <div class="earned">${icon('Hexagon')} <strong>+${earned} GP</strong><span>Toplam ${profile.points} GP</span></div>
   ${last ? btn('replay', 'Tekrar oyna ' + icon('RotateCw'), 'primary') : btn('next', terrains[id + 1].name + ' turuna geç ' + icon('ChevronRight'), 'primary')}
+  ${btn('highlight', 'Son darbeyi izle ' + icon('Play'))}
   ${last ? btn('upgrade', 'Parçaları geliştir ' + icon('ChevronsUp')) : ''}${!last && !spent ? btn('swap', 'Parça değiştir · 1 hak') : ''}${btn('home', 'Atölyeye dön')}</div></div>`
   }
   function swap() {
@@ -406,6 +443,8 @@ export function battleScreen({
           0.95,
         )
       } else if (ev.sling && !duel.events.some((e) => e.kind === 'combo')) show('Sapan vuruşu', 0.75)
+      if (ev.critical && !ev.blocked && !ev.sling) show('Kritik vuruş', 0.68)
+      if (ev.critical) slowdown = 0.25
       if (ev.parried) slowdown = 0.28
       else if (ev.special || ev.sling) slowdown = Math.max(slowdown, 0.17)
       stage.burst(ev)
@@ -428,6 +467,10 @@ export function battleScreen({
   function frame(t) {
     const dt = stamp ? Math.max(0, Math.min(0.22, (t - stamp) / 1000)) : 0
     stamp = t
+    if (screen === 'review') {
+      playReview(dt)
+      return
+    }
     if (['ready', 'run'].includes(screen)) {
       if (tipTimer > 0 && (tipTimer -= dt) <= 0) show('')
       if (view.enabled) {
@@ -439,7 +482,9 @@ export function battleScreen({
       remaining += dt * (slowdown > 0 ? 0.37 : 1)
       slowdown = Math.max(0, slowdown - dt)
       while (remaining >= 1 / 120 && !duel.result) {
+        const prior = duel.events.length
         duel.step(1 / 120, route ? { mode: route } : view.enabled ? null : input())
+        tape.record(duel, prior)
         remaining -= 1 / 120
       }
       for (const ev of duel.events) event(ev)
@@ -450,7 +495,7 @@ export function battleScreen({
         stopSpin()
         earned = reward(duel)
         screen = 'slow'
-        time = 0.62
+        time = duel.a.shattered || duel.b.shattered ? 1.28 : 0.82
         show(duel.result.reason === 'Arena dışı' ? 'Bitirici vuruş · Arena dışı' : duel.result.reason)
       }
     } else if (screen === 'slow' && (time -= dt) <= 0) finish()
@@ -461,6 +506,12 @@ export function battleScreen({
     if (!b) return
     sound()
     switch (b.dataset.do) {
+      case 'highlight':
+        review()
+        break
+      case 'skip':
+        finish(false)
+        break
       case 'home':
         goHome()
         break
@@ -545,6 +596,10 @@ export function battleScreen({
     if (screen === 'run') pause()
   })
   on(window, 'keydown', (e) => {
+    if (screen === 'review') {
+      if (e.code === 'Escape') finish(false)
+      return
+    }
     if (e.ctrlKey || e.altKey || e.metaKey) return
     if (routeKeys[e.code]) {
       if (!e.repeat) selectRoute(routeKeys[e.code])
@@ -582,7 +637,7 @@ export function battleScreen({
       stopSpin()
       listeners.abort()
       view.toggle(false)
-      root.classList.remove('free')
+      root.classList.remove('free', 'review')
       $('#camera-bar').replaceChildren()
       root.querySelector('#field').replaceChildren()
       panel.replaceChildren()

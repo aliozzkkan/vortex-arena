@@ -87,11 +87,16 @@ function effects(x, gain) {
   }
   return { tone, spray }
 }
-export function impact({ x, intensity, kind, special, ground, ability, blocked, boosted }) {
+export function impact({ x, intensity, kind, special, ground, ability, blocked, boosted, critical }) {
   if (!ready()) return
   const wall = kind === 'wall',
     k = intensity
   const { tone, spray } = effects(x, (wall ? 0.46 : special ? 1.12 : 0.94) * (0.34 + 0.66 * k))
+  if (critical) {
+    spray(4200, 670, 0.85, 0.18, 1.05, 0.013)
+    tone(227, 42, 0.42, 0.87, 0.04)
+    for (let j = 0; j < 4; j++) tone(1320 + j * 310, 680, 0.1, 0.18, 0.05 + j * 0.035, 'triangle')
+  }
   // A fast attack, the low thump of the two bodies, then inharmonic partials.
   const pitch = (wall ? 0.66 : 1) * (0.91 + Math.random() * 0.18) * (1.1 - k * 0.17)
   spray(6750, 1550, 0.67, 0.056, 1.23)

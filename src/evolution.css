@@ -129,3 +129,47 @@ dialog summary {
     margin-top: 0;
   }
 }
+
+.fighter .integrity {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+  pointer-events: auto;
+}
+.integrity i {
+  height: 4px;
+  flex: 1;
+  background: linear-gradient(90deg, currentColor var(--health, 100%), #4a3337 0);
+  color: #93dece;
+}
+.review #hud,
+.review #camera-bar,
+.review .marker {
+  display: none;
+}
+#battle.review #field {
+  inset: 0;
+}
+.review-controls {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #111927e8;
+  border: 1px solid #425571;
+  border-radius: 10px;
+  padding: 8px 10px 8px 20px;
+}
+.review-controls small {
+  color: #ffb154;
+}
+.result [data-do='highlight'] {
+  color: #ffbb78;
+}
+.result .earned {
+  margin: 10px 0;
+}

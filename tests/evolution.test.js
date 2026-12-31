@@ -60,3 +60,44 @@ test('Kalkanı okuyan bot, aldatma ve kombolar', () => {
   assert.equal(adapt(presets[0], history, 1).style, null)
   assert.equal(adapt(presets[0], history, 4).style, 'shield')
 })
+
+import { stress } from '../src/damage.js'
+import { recorder } from '../src/replay.js'
+test('Hasar isabet noktasına göre birikir ve maçtan sonra sıfırlanır', () => {
+  const { a, b } = start()
+  const power = b.hit
+  stress(b, a, 17, 0, false)
+  assert.ok(b.hp[0] <= 50)
+  assert.equal(b.hit, power * 0.75)
+  stress(b, a, 17, 0, false)
+  assert.equal(b.hit, power * 0.75)
+  assert.deepEqual(start().b.hp, [100, 100, 100, 100, 100])
+})
+test('İki kırık parça tek başına kaybettirmez, kritik darbe parçalar', () => {
+  const d = start()
+  d.b.hp[1] = d.b.hp[2] = 0
+  stress(d.b, d.a, 4, 1, false)
+  assert.equal(d.b.shattered, false)
+  d.a.index = 1
+  d.use('special')
+  contact(d)
+  assert.ok(d.b.shattered)
+  assert.equal(d.result.reason, 'Parçalanma')
+  assert.equal(d.result.winner, 1)
+})
+test('Tekrar son darbeyi saklar. Maç sonu beklemesi kaydı silmez', () => {
+  const r = recorder(),
+    d = start()
+  contact(d)
+  r.record(d, 0)
+  const hp = r.frames[0].b.hp[0]
+  d.b.hp[0] = 0
+  d.events = []
+  for (let i = 0; i < 480; i++) {
+    d.time += 1 / 120
+    r.record(d, 0)
+  }
+  assert.equal(r.frames[0].b.hp[0], hp)
+  assert.equal(r.frames[0].events[0].kind, 'hit')
+  assert.ok(r.frames.length < 100)
+})

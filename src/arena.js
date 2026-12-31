@@ -192,14 +192,27 @@ export function getStage() {
     zoom = 0,
     finishTime = 0,
     slowFrames = 0
+  const replayCam = new T.PerspectiveCamera(44, 1, 0.1, 100)
+  const scratchGeo = new T.BufferGeometry().setFromPoints(
+    Array.from({ length: 21 }, (_, j) => {
+      const a = (j % 3) * 0.05 + Math.floor(j / 3) * 1.77
+      const rad = 1.05 + (j % 3) * 0.47
+      return new T.Vector3(Math.cos(a) * rad, 0.79, Math.sin(a) * rad)
+    }),
+  )
+  const scratchInk = new T.LineBasicMaterial({ color: 0x1d1415 })
   const markers = []
   function setup(area, id, loadouts) {
     area.replaceChildren(r.domElement)
+    finishTime = 0
     pieces.clear()
     tops.length = 0
     markers.length = 0
     loadouts.forEach((d, i) => {
       const o = top(d.ids, palette(d))
+      const cracks = new T.LineSegments(scratchGeo, scratchInk)
+      o.children[0].add(cracks)
+      trails[i].cracks = cracks
       o.scale.setScalar(0.35)
       pieces.add(o)
       tops.push(o)
@@ -223,6 +236,7 @@ export function getStage() {
     zoom = 0
   }
   function cast(ev) {
+    if (ev.slot === 'special' && !view.enabled) zoom = 0.115
     if (ev.slot !== 'defense') trails[ev.s.sign === 1 ? 0 : 1].attack.cast(ev)
   }
   function burst(ev) {
@@ -232,7 +246,7 @@ export function getStage() {
     zoom = Math.max(zoom, kick * 0.34)
     fx.emit(ev)
   }
-  function draw(d, dt, target) {
+  function draw(d, dt, target, review = false) {
     const { clientWidth: w, clientHeight: h } = r.domElement
     if (!h || !w) return
     clock += dt
@@ -242,7 +256,19 @@ export function getStage() {
     if (r.domElement.width !== Math.floor(w * res) || r.domElement.height !== Math.floor(h * res))
       r.setSize(Math.floor(w * res), Math.floor(h * res), false)
     finishTime = d.result ? finishTime + dt : 0
-    const camera = view.draw(w, h, shake, zoom)
+    let camera = view.draw(w, h, shake, zoom)
+    if (review) {
+      camera = replayCam
+      const x = (d.a.x + d.b.x) / 2,
+        z = (d.a.z + d.b.z) / 2
+      const distance = Math.max(6, Math.hypot(d.a.x - d.b.x, d.a.z - d.b.z) * 1.42) / Math.min(1, w / h)
+      const a = 1.15 + d.time * 0.48
+      camera.aspect = w / h
+      camera.position.set(x + Math.cos(a) * distance, distance * 0.68, z + Math.sin(a) * distance)
+      camera.lookAt(x, 0.55, z)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+    }
     zoom *= Math.exp(-dt * 8)
     shake *= Math.exp(-dt * 11)
     mark.visible = !!target
@@ -256,19 +282,37 @@ export function getStage() {
       m.rotation.set(Math.cos(clock * 7) * tilt, p.spin, Math.sin(clock * 7) * tilt, 'ZXY')
       if (!d.launched) m.rotation.y = clock * 0.39 * p.sign
       if (p.energy === 0) m.rotation.z = 1.1 * Math.min(1, finishTime * 4)
+      tr.cracks.visible = p.hp.some((v) => v <= 50)
+      if (p.evasion) m.position.y += 0.36 * Math.sin((p.evasion / 0.32) * Math.PI)
+      if (p.shattered) {
+        const t = finishTime
+        m.rotation.set(0, p.spin, 0)
+        m.children.forEach((layer, j) => {
+          const angle = j * 2.4,
+            dist = 10 * (1 - Math.exp(-2 * t))
+          const height = [0.5, 0, -0.52, -0.94, -1.35][j]
+          const drop = (9 + j) * t - 17 * t * t
+          const floor = -1.28 - height
+          const bounce = Math.max(0, 3 * (t - 0.83) - 16 * (t - 0.83) ** 2)
+          layer.position.set(Math.cos(angle) * dist, Math.max(floor + bounce, drop), Math.sin(angle) * dist)
+          layer.rotation.set(Math.sin(7 * t + j) * 0.6, (6 + j * 3) * t, Math.sin(11 * t + j) * 0.42)
+        })
+      }
       if (p.out) {
         m.position.x += p.vx * finishTime * 0.73
         m.position.z += p.vz * finishTime * 0.73
         m.position.y += 5 * finishTime - 10 * finishTime ** 2
         m.rotation.z += finishTime * 8
       }
-      tr.shade.visible = tr.halo.visible = !p.out
+      tr.shade.visible = tr.halo.visible = !p.out && !p.shattered
       tr.shade.position.set(p.x, 0.028, p.z)
       tr.halo.position.set(p.x, 0.052, p.z)
       tr.halo.scale.setScalar(p.buff > 0 ? 1.21 + Math.sin(clock * 20) * 0.12 : 1)
       tr.attack.update(p, dt)
       tr.wake.update(p, dt, d.launched && !d.result)
-      tr.halo.material.color.set(p.slow > 0 ? 0xa7b8ff : tr.hue)
+      tr.halo.material.color.set(
+        p.wind ? 0xff3e42 : p.haste ? 0x6cffdf : p.fury ? 0xffad23 : p.slow > 0 ? 0xa7b8ff : tr.hue,
+      )
       const v = scratch.set(p.x, 1.76, p.z).project(camera)
       const phase = p.stun > 0 ? (exposed(p) ? 'edge' : 'stun') : undefined
       if (markers[i].dataset.stun !== phase) {
