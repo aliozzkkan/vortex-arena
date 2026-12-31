@@ -4,15 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#090c11" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="VORTEX" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>VORTEX — Topaç Arenası</title>
     <link rel="icon" href="./v.svg" />
-    <script type="module" crossorigin src="./assets/index-DicqA15j.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-IwoSjC8e.css">
+    <script type="module" crossorigin src="./assets/index-BxKB-0P-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-P9X0YEYO.css">
   </head>
   <body>
     <header>
       <div id="brand"><img src="./v.svg" alt="" />VORTEX</div>
-      <nav>
+      <nav aria-label="Ana menü">
         <button data-act="garage" class="active"><i data-icon="Wrench"></i> Atölye</button>
         <button data-act="library"><i data-icon="Boxes"></i> Koleksiyon</button>
         <button data-act="arena"><i data-icon="Swords"></i> Arena</button>
@@ -46,7 +51,7 @@
               <i data-icon="Layers"></i><span>Katmanları ayır</span>
             </button>
             <span class="divider"></span>
-            <div id="paints"></div>
+            <div id="paints" role="group" aria-label="Tüm parçaları boya"></div>
             <button
               data-act="palette"
               class="palette"
@@ -80,7 +85,7 @@
       <footer>
         <div class="footer-inner">
           <h2>Zemin</h2>
-          <div id="grounds"></div>
+          <div id="grounds" role="group" aria-label="Arena zemini"></div>
           <button class="save" data-act="save" title="Koleksiyona kaydet" aria-label="Koleksiyona kaydet">
             <i data-icon="BookmarkPlus"></i>
           </button>
